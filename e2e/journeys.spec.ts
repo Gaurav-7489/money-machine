@@ -15,6 +15,8 @@ async function onboard(page: Page, role: "Creator" | "Business" = "Creator") {
     await page.getByRole("button", { name: "Affiliate marketing" }).click();
   }
   await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("combobox", { name: /^Country/ }).selectOption("India");
+  await page.getByRole("combobox", { name: /^State/ }).selectOption("Maharashtra");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /skip for now/i }).click();
   await expect(page).toHaveURL(/\/home$/);
