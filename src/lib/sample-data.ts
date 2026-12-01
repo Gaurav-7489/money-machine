@@ -6,7 +6,7 @@
  * are invented: money and badges only ever come from records the user enters.
  */
 import { ADMIN_HANDLE, OWNER_HANDLE, OWNER_NAME } from "./catalog";
-import type { AffiliateProgram, DealOffer, Opportunity, Post } from "./types";
+import type { AffiliateProgram, Comment, DealOffer, Opportunity, Post } from "./types";
 
 export type Tone = "rose" | "mint" | "violet" | "amber" | "sky" | "lime";
 
@@ -111,13 +111,13 @@ export type SamplePost = Post & { tone: Tone; media?: "bottle" | "mountain" | "d
 export const SAMPLE_POSTS: SamplePost[] = [
   { id: "s_post_1", likes: 2400, comments: 120, reposts: 88, authorHandle: "aanya.creates", caption: "New skincare collab is live! ✨ Week 3 of using this vitamin C serum and my skin has never been calmer.", tags: ["collab", "skincare"], createdAt: hoursAgo(2), sample: true, tone: "rose", media: "bottle" },
   { id: "s_post_d1", likes: 610, comments: 34, reposts: 21, authorHandle: "dewdrop.labs", caption: "Our new barrier-repair moisturiser just passed its stability tests. Looking for skincare creators to try the first batch 🧪", tags: ["skincare", "launch"], createdAt: hoursAgo(3), sample: true, tone: "sky", media: "bottle" },
-  { id: "s_post_g1", likes: 120, comments: 18, reposts: 9, authorHandle: "kavya.fit", caption: "Monday motivation, no excuses.", tags: ["fitness"], createdAt: hoursAgo(4), sample: true, tone: "lime", gif: "lets-go" },
+  { id: "s_post_g1", likes: 120, comments: 18, reposts: 9, authorHandle: "kavya.fit", caption: "Monday motivation, no excuses.", tags: ["fitness"], createdAt: hoursAgo(4), sample: true, tone: "lime" },
   { id: "s_post_2", likes: 860, comments: 42, reposts: 12, authorHandle: "rohitvlogs", caption: "Packed light for the hills this weekend. Full vlog on Friday.", tags: ["travel", "vlog"], createdAt: hoursAgo(5), sample: true, tone: "sky", media: "mountain" },
   { id: "s_post_s1", likes: 1900, comments: 230, reposts: 140, authorHandle: "sana.skin", caption: "My 4-step skincare routine for London winters: cleanser, niacinamide, ceramide cream, SPF. That's it.", tags: ["skincare", "routine"], createdAt: hoursAgo(7), sample: true, tone: "mint" },
   { id: "s_post_3", likes: 1300, comments: 97, reposts: 45, authorHandle: "fitlife", caption: "We're looking for fitness creators for our winter campaign. Check Opportunities 💪", tags: ["opportunity", "fitness"], createdAt: hoursAgo(9), sample: true, tone: "mint", media: "dumbbell" },
   { id: "s_post_m1", likes: 740, comments: 51, reposts: 30, authorHandle: "meera.home", caption: "Turned a 300 sq ft rental into a cosy reading nook. Rug, lamp and a lot of patience.", tags: ["homedecor", "rental"], createdAt: hoursAgo(12), sample: true, tone: "amber", media: "lamp" },
   { id: "s_post_n1", likes: 330, comments: 22, reposts: 11, authorHandle: "nestandco", caption: "New block-print cushion covers just dropped. Sending a few to home decor creators this week!", tags: ["homedecor", "seeding"], createdAt: hoursAgo(14), sample: true, tone: "amber" },
-  { id: "s_post_z1", likes: 5200, comments: 410, reposts: 320, authorHandle: "zoya.glam", caption: "Soft glam in 7 minutes. Products linked in my bio 💄", tags: ["makeup", "grwm"], createdAt: hoursAgo(18), sample: true, tone: "violet", gif: "slay" },
+  { id: "s_post_z1", likes: 5200, comments: 410, reposts: 320, authorHandle: "zoya.glam", caption: "Soft glam in 7 minutes. Products linked in my bio 💄", tags: ["makeup", "grwm"], createdAt: hoursAgo(18), sample: true, tone: "violet" },
   { id: "s_post_a1", likes: 2900, comments: 380, reposts: 110, authorHandle: "arjun.tech", caption: "30 days with these earbuds: battery is great, call quality is not. Full review tonight.", tags: ["tech", "review"], createdAt: hoursAgo(22), sample: true, tone: "sky", media: "headphones" },
   { id: "s_post_4", likes: 3100, comments: 210, reposts: 95, authorHandle: "kavya.fit", caption: "20-minute routine, zero equipment. Save this one.", tags: ["fitness", "homeworkout"], createdAt: hoursAgo(26), sample: true, tone: "lime", media: "dumbbell" },
   { id: "s_post_mb", likes: 410, comments: 29, reposts: 14, authorHandle: "masala.box", caption: "This month's kit: Chettinad. Food creators, want one? Reply below 🌶️", tags: ["food", "seeding"], createdAt: hoursAgo(30), sample: true, tone: "lime", media: "bowl" },
@@ -128,9 +128,9 @@ export const SAMPLE_POSTS: SamplePost[] = [
 ];
 
 /** Sample comments shown under sample posts (fictional). */
-export const SAMPLE_COMMENTS = [
+export const SAMPLE_COMMENTS: Comment[] = [
   { id: "s_c1", postId: "s_post_1", authorHandle: "glowhabit", authorName: "Glow Habit", body: "Your skin looks amazing! DM us 💌", createdAt: hoursAgo(1) },
-  { id: "s_c2", postId: "s_post_1", authorHandle: "sana.skin", authorName: "Sana Derm Diaries", body: "", gif: "fire", createdAt: hoursAgo(1.5) },
+  { id: "s_c2", postId: "s_post_1", authorHandle: "sana.skin", authorName: "Sana Derm Diaries", body: "🔥🔥🔥", createdAt: hoursAgo(1.5) },
   { id: "s_c3", postId: "s_post_z1", authorHandle: "velvet.beauty", authorName: "Velvet Beauty", body: "That blend 😍", createdAt: hoursAgo(10) },
   { id: "s_c4", postId: "s_post_3", authorHandle: "kavya.fit", authorName: "Kavya Fit", body: "Applied! Would love to be part of this.", createdAt: hoursAgo(8) },
   { id: "s_c5", postId: "s_post_d1", authorHandle: "aanya.creates", authorName: "Aanya Mehra", body: "Sign me up for the first batch 🙋‍♀️", createdAt: hoursAgo(2) },

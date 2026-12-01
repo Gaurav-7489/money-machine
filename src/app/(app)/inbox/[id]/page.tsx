@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { ArchiveRestore, Check, CheckCheck, Handshake, ImagePlus, Loader2, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
+import { ArchiveRestore, Ban, Check, CheckCheck, Handshake, ImagePlus, Link2, Loader2, Menu, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
 import { MediaImage, storePhoto } from "@/components/image-slot";
 import { deleteMedia } from "@/lib/media";
 import { Avatar, VerifiedMark } from "@/components/art";
 import { DealFields, DealSummary, checkDeal, emptyDeal, type DealDraft } from "@/components/deal-form";
 import { GifPicker, GifView } from "@/components/feed/gifs";
 import { useFeedback } from "@/components/feedback";
-import { Button, ButtonLink, EmptyState, PageHeader, SampleTag, Sheet } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, Field, PageHeader, SampleTag, Sheet, inputCls, selectCls } from "@/components/ui";
 import { earningShort } from "@/lib/catalog";
-import { timeAgo } from "@/lib/format";
+import { timeAgo, uid } from "@/lib/format";
 import { profileByHandle } from "@/lib/sample-data";
+import { usePrograms } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { folderHref, useThreads, type ViewMessage } from "@/lib/threads";
 import type { DealOffer } from "@/lib/types";
@@ -91,11 +92,104 @@ function Bubble({ m, name, tone, square, onReply }: { m: ViewMessage; name: stri
   );
 }
 
+function ThreadMenu({ items }: { items: { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label="Conversation options" title="Options">
+        <Menu className="h-5 w-5" />
+      </button>
+      {open && (
+        <ul role="menu" className="animate-fade-up absolute right-0 top-11 z-50 w-60 overflow-hidden rounded-2xl border border-line bg-surface py-1 shadow-xl">
+          {items.map((it) => (
+            <li key={it.label} role="none">
+              <button role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={`flex h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-elevated ${it.danger ? "text-danger" : ""}`}>
+                {it.icon} {it.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Lets a business make a tracking link for this creator and send it in the chat. */
+function AffiliateLinkSheet({ open, onClose, creatorHandle, creatorName, onSend }: { open: boolean; onClose: () => void; creatorHandle: string; creatorName: string; onSend: (text: string) => void }) {
+  const { session, update } = useStore();
+  const programs = usePrograms().filter((x) => !x.sample && x.ownerHandle === session?.handle && x.status !== "closed");
+  const [programId, setProgramId] = useState("");
+  const [destination, setDestination] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const program = programs.find((x) => x.id === programId) ?? programs[0];
+
+  function create(e: React.FormEvent) {
+    e.preventDefault();
+    const errs: Record<string, string> = {};
+    let url: URL | null = null;
+    try {
+      url = new URL(destination.trim());
+      if (url.protocol !== "https:" && url.protocol !== "http:") url = null;
+    } catch {
+      url = null;
+    }
+    if (!url) errs.destination = "Paste the full product or store link, starting with https://";
+    if (!program) errs.program = "Pick a program.";
+    setErrors(errs);
+    if (!url || !program) return;
+    const code = `${creatorHandle.replace(/[^a-z0-9]/gi, "").slice(0, 10).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    url.searchParams.set("ref", code);
+    url.searchParams.set("utm_source", "moneymachine");
+    url.searchParams.set("utm_medium", "affiliate");
+    const link = url.toString();
+    update((s) => ({ ...s, affiliateLinks: [...s.affiliateLinks, { id: uid("aff"), programId: program.id, creatorHandle, destination: link, code, createdAt: new Date().toISOString() }] }));
+    onSend(`Here's your affiliate link for ${program.name} 🔗\n${link}\n\nYour code: ${code}. Every sale made through this link is tracked to you.`);
+    setDestination("");
+    onClose();
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={`Affiliate link for ${creatorName}`}>
+      {programs.length === 0 ? (
+        <div className="space-y-4 text-sm">
+          <p className="text-muted">Create an affiliate program first. It sets what you pay per sale, then you can make links for creators from here.</p>
+          <ButtonLink href="/affiliates/new">Create a program</ButtonLink>
+        </div>
+      ) : (
+        <form onSubmit={create} noValidate className="space-y-4">
+          <Field label="Program" error={errors.program}>
+            <select value={program?.id ?? ""} onChange={(e) => setProgramId(e.target.value)} className={selectCls}>
+                {programs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Product or store link" hint="The page the creator's followers land on." error={errors.destination}>
+            <input type="url" inputMode="url" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://yourstore.com/product" className={inputCls} />
+          </Field>
+          <p className="text-[13px] text-muted">We add a referral code for {creatorName} to the link and send it in this chat.</p>
+          <Button type="submit" className="w-full"><Link2 className="h-4 w-4" /> Create and send link</Button>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
 export default function Thread({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { all, send, folders } = useThreads();
   const thread = all.find((t) => t.id === id);
-  const { update, readThreads, toggle, session } = useStore();
+  const { update, readThreads, toggle, session, blockedProfiles } = useStore();
   const { toast, confirm } = useFeedback();
   const [body, setBody] = useState("");
   const [gif, setGif] = useState<string | undefined>();
@@ -104,11 +198,12 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
   const photoRef = useRef<HTMLInputElement>(null);
   const [gifOpen, setGifOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [deal, setDeal] = useState<DealDraft>(() => emptyDeal(thread?.dealType));
   const [dealErrors, setDealErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLFormElement>(null);
+  const composerRef = useRef<HTMLElement>(null);
   const [composerH, setComposerH] = useState(0);
   const [kb, setKb] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -193,7 +288,7 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
 
   function reply(kind: "accept" | "counter" | "decline", d: DealOffer) {
     if (kind === "accept") {
-      send(id, { body: `I'm in! ✅ Happy to go ahead with the ${earningShort(d.type).toLowerCase()} offer. What are the next steps?`, gif: "deal" });
+      send(id, { body: `I'm in! ✅ Happy to go ahead with the ${earningShort(d.type).toLowerCase()} offer. What are the next steps?` });
       toast("You accepted the offer 🎉");
     } else if (kind === "decline") {
       send(id, { body: "Thank you so much for thinking of me! This one isn't the right fit right now, but I'd love to stay in touch. 🙏" });
@@ -220,6 +315,25 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
     toast(thread!.starred ? "Removed from Starred" : "Starred! Find it in Starred.", thread!.starred ? "info" : "success");
   }
 
+  const blocked = blockedProfiles.includes(p.handle);
+  async function block() {
+    if (blocked) {
+      toggle("blockedProfiles", p.handle);
+      toast(`Unblocked ${p.name}`);
+      return;
+    }
+    if (!(await confirm({ title: `Block ${p.name}?`, body: "They won't be able to message you, and you won't be able to message them until you unblock.", confirmLabel: "Block", danger: true }))) return;
+    toggle("blockedProfiles", p.handle);
+    toast(`Blocked ${p.name}`, "info");
+  }
+
+  const menuItems = [
+    { label: thread.starred ? "Remove star" : "Star", icon: <Star className={`h-5 w-5 ${thread.starred ? "fill-signal text-signal" : ""}`} />, onClick: star },
+    ...(session?.role === "business" && !p.system && p.kind !== "business" ? [{ label: "Create affiliate link", icon: <Link2 className="h-5 w-5" />, onClick: () => setLinkOpen(true) }] : []),
+    ...(!p.system ? [{ label: blocked ? "Unblock" : "Block", icon: <Ban className="h-5 w-5" />, onClick: block, danger: !blocked }] : []),
+    ...(!thread.pinned ? [{ label: thread.trashed ? "Restore" : "Delete", icon: thread.trashed ? <ArchiveRestore className="h-5 w-5" /> : <Trash2 className="h-5 w-5" />, onClick: trash, danger: !thread.trashed }] : []),
+  ];
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col">
       <PageHeader
@@ -228,18 +342,11 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
         action={
           <div className="flex items-center gap-1">
             {thread.sample && <SampleTag className="mr-1" />}
-            <button onClick={star} aria-pressed={thread.starred} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={thread.starred ? "Remove star" : "Star this conversation"} title={thread.starred ? "Remove star" : "Star"}>
-              <Star className={`h-5 w-5 ${thread.starred ? "animate-pop fill-signal text-signal" : ""}`} />
-            </button>
-            {!thread.pinned && (
-              <button onClick={trash} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={thread.trashed ? "Restore from Trash" : "Move to Trash"} title={thread.trashed ? "Restore" : "Move to Trash"}>
-                {thread.trashed ? <ArchiveRestore className="h-5 w-5" /> : <Trash2 className="h-5 w-5" />}
-              </button>
-            )}
+            <ThreadMenu items={menuItems} />
           </div>
         }
       />
-      {thread.trashed && <p className="mb-3 border-l-2 border-signal py-1 pl-3 text-sm text-muted">This conversation is in Trash. Tap the restore button above to move it back.</p>}
+      {thread.trashed && <p className="mb-3 border-l-2 border-signal py-1 pl-3 text-sm text-muted">This conversation is in Trash. Open the menu above and tap Restore to move it back.</p>}
       <div className="flex min-h-[60dvh] flex-col">
         <Link href={p.system ? "#" : `/u/${p.handle}`} className="group mb-4 flex flex-col items-center text-center">
           <Avatar name={p.name} tone={p.tone} size="lg" square={p.kind === "business"} ring={thread.pinned} />
@@ -254,7 +361,13 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
         </div>
         <div className="md:hidden" style={{ height: composerH }} aria-hidden="true" />
         <div ref={endRef} />
-        <form ref={composerRef} onSubmit={submit} className="fixed inset-x-0 bottom-[var(--kb,0px)] z-40 border-t border-line bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:sticky md:bottom-4 md:z-auto md:mt-3 md:border-0 md:bg-transparent md:px-0 md:pb-0 md:pt-0" style={{ "--kb": `${kb}px` } as React.CSSProperties} noValidate>
+        {blocked ? (
+          <div ref={composerRef as React.RefObject<HTMLDivElement>} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center text-sm md:sticky md:bottom-4 md:mt-3 md:rounded-2xl md:border">
+            <p className="text-muted">You blocked {p.name}. You can&apos;t message each other.</p>
+            <button onClick={block} className="press mt-1 h-10 rounded-full px-4 font-semibold text-brand-700">Unblock</button>
+          </div>
+        ) : (
+        <form ref={composerRef as React.RefObject<HTMLFormElement>} onSubmit={submit} className="fixed inset-x-0 bottom-[var(--kb,0px)] z-40 border-t border-line bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:sticky md:bottom-4 md:z-auto md:mt-3 md:border-0 md:bg-transparent md:px-0 md:pb-0 md:pt-0" style={{ "--kb": `${kb}px` } as React.CSSProperties} noValidate>
           {photo && (
             <div className="relative mb-2 inline-block">
               <MediaImage id={photo} alt="Photo to send" className="h-28 w-auto rounded-[18px]" />
@@ -321,8 +434,10 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
           </div>
           {error && <p id="msg-err" role="alert" className="mt-1 px-3 text-[12px] text-danger">{error}</p>}
         </form>
+        )}
       </div>
 
+      <AffiliateLinkSheet open={linkOpen} onClose={() => setLinkOpen(false)} creatorHandle={p.handle} creatorName={p.name} onSend={(text) => { send(id, { body: text }); toast("Affiliate link sent 🔗"); }} />
       <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={setGif} />
       <Sheet open={offerOpen} onClose={() => setOfferOpen(false)} title={`Deal offer to ${p.name}`}>
         <form onSubmit={sendOffer} noValidate className="space-y-5">

@@ -104,6 +104,18 @@ export interface AffiliateProgram {
   imageId?: string;
 }
 
+/** A tracking link a business made for one creator, sent from a DM. */
+export interface AffiliateLink {
+  id: string;
+  programId: string;
+  creatorHandle: string;
+  /** product or store page the link opens */
+  destination: string;
+  /** referral code added to the link (and usable as a discount code) */
+  code: string;
+  createdAt: string;
+}
+
 export type ApplicationStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export interface AffiliateApplication {

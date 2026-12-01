@@ -123,7 +123,8 @@ test("creator DMs: Money Machine, founder and deal folders", async ({ page }) =>
   await page.goto("/inbox/t_fit");
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText(/I'm in!/)).toBeVisible();
-  await page.getByRole("button", { name: "Star this conversation" }).click();
+  await page.getByRole("button", { name: "Conversation options" }).click();
+  await page.getByRole("menuitem", { name: "Star" }).click();
   await page.goto("/inbox?box=starred");
   await expect(page.getByRole("link", { name: /FitLife/ })).toBeVisible();
   await page.goto("/inbox?box=sent");
@@ -137,18 +138,30 @@ test("business DMs have no founder folder", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Folders" }).getByRole("link", { name: /Zenath Sath/ })).toHaveCount(0);
 });
 
+/** Stands in for /api/gifs and the GIF CDN so the test needs no API key. */
+async function mockGifs(page: Page) {
+  const gif = Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64");
+  await page.route("https://media.tenor.com/**", (r) => r.fulfill({ contentType: "image/gif", body: gif }));
+  await page.route("**/api/gifs?**", (r) => {
+    const q = new URL(r.request().url()).searchParams.get("q") || "trending";
+    const items = [1, 2, 3, 4].map((n) => ({ id: `${q}-${n}`, title: `${q} ${n}`, preview: `https://media.tenor.com/${q}${n}/tiny.gif`, url: `https://media.tenor.com/${q}${n}/full.gif`, w: 200, h: 150 + n * 20 }));
+    return r.fulfill({ json: { items, next: null, provider: "tenor" } });
+  });
+}
+
 test("feed: post a thought with a GIF, react, comment with a GIF, repost", async ({ page }) => {
   await onboard(page);
   await page.getByLabel("Write a post").fill("Hello from the e2e test #testing");
+  await mockGifs(page);
   await page.getByRole("button", { name: "Add GIF" }).click();
   await page.getByLabel("Search GIFs").fill("money");
-  await expect(page.getByRole("button", { name: "Use GIF CHA-CHING" })).toBeVisible();
-  await page.getByLabel("Search GIFs").fill("hype");
-  await page.getByRole("button", { name: "Use GIF LET'S GO" }).click();
+  await expect(page.getByRole("button", { name: "Send GIF: money 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Haha" }).click();
+  await page.getByRole("button", { name: "Send GIF: haha 2" }).click();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByText("Your thought is live! ✨")).toBeVisible();
   const post = page.getByRole("article").filter({ hasText: "Hello from the e2e test" });
-  await expect(post.getByRole("img", { name: "GIF: LET'S GO" })).toBeVisible();
+  await expect(post.getByRole("img", { name: "GIF" })).toBeVisible();
 
   await post.getByRole("button", { name: "React with an emoji" }).click();
   await post.getByRole("menuitem", { name: "React 🔥" }).click();
@@ -309,4 +322,45 @@ test("country sets the account currency", async ({ page }) => {
   await page.getByLabel(/^Amount \(AED\)/).fill("1200");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/AED\s?1,200/).first()).toBeVisible();
+});
+
+test("DM menu: business creates an affiliate link, blocks and unblocks", async ({ page }) => {
+  await onboard(page, "Business");
+  await page.goto("/affiliates/new");
+  await page.getByLabel("Program name").fill("Glow Partners");
+  await page.getByLabel("Lowest price per sale").fill("100");
+  await page.getByLabel("Highest price per sale").fill("200");
+  await page.getByLabel("Description").fill("Earn for every serum sold through your link.");
+  await page.getByLabel("Terms").fill("Paid monthly for confirmed, non-refunded sales.");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(page).toHaveURL(/\/affiliates$/);
+
+  await page.goto("/u/kavya.fit");
+  await page.getByRole("button", { name: "Message" }).click();
+  await expect(page).toHaveURL(/\/inbox\//);
+  await page.getByRole("button", { name: "Conversation options" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "Star" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Block" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await menu.getByRole("menuitem", { name: "Create affiliate link" }).click();
+  await page.getByLabel("Product or store link").fill("https://shop.example.com/serum");
+  await page.getByRole("button", { name: "Create and send link" }).click();
+  await expect(page.getByText(/shop\.example\.com\/serum\?ref=KAVYAFIT/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Conversation options" }).click();
+  await page.getByRole("menuitem", { name: "Block" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
+  await expect(page.getByText("You blocked Kavya Fit.")).toBeVisible();
+  await expect(page.getByLabel(/Write a message/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Unblock" }).click();
+  await expect(page.getByLabel(/Write a message/)).toBeVisible();
+});
+
+test("DM menu: creators don't see Create affiliate link", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/inbox/t_fit");
+  await page.getByRole("button", { name: "Conversation options" }).click();
+  await expect(page.getByRole("menuitem", { name: "Block" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Create affiliate link" })).toHaveCount(0);
 });

@@ -317,7 +317,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
                         <span className="text-muted">· {timeAgo(c.createdAt)}</span>
                       </p>
                       {c.body && <p className="whitespace-pre-wrap break-words text-[14px]">{c.body}</p>}
-                      {"gif" in c && c.gif && <div className="mt-1"><GifView id={c.gif} size="sm" /></div>}
+                      {c.gif && <div className="mt-1"><GifView id={c.gif} size="sm" /></div>}
                     </div>
                     {isMe && (
                       <button onClick={() => removeComment(c.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-elevated hover:text-danger" aria-label="Delete comment">

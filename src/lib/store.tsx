@@ -9,7 +9,7 @@
  * presented as verified.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AffiliateApplication, AffiliateProgram, Comment, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
+import type { AffiliateApplication, AffiliateLink, AffiliateProgram, Comment, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
 
 interface StoreState {
   session: Session | null;
@@ -50,9 +50,13 @@ interface StoreState {
   lastBulkDmAt: string | null;
   /** notification keys the user cleared; a newer event gets a new key and shows again */
   clearedNotifications: string[];
+  /** profile handles the user blocked from messaging them */
+  blockedProfiles: string[];
+  /** affiliate links the business created for creators from a DM */
+  affiliateLinks: AffiliateLink[];
 }
 
-export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "oppApplied" | "clearedNotifications";
+export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "oppApplied" | "clearedNotifications" | "blockedProfiles";
 
 const EMPTY: StoreState = {
   session: null,
@@ -80,6 +84,8 @@ const EMPTY: StoreState = {
   oppApplied: [],
   lastBulkDmAt: null,
   clearedNotifications: [],
+  blockedProfiles: [],
+  affiliateLinks: [],
 };
 
 const KEY = "mm.preview.v1";
