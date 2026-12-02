@@ -1,21 +1,20 @@
 "use client";
 
 import { Loader2, Search, Upload, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeedback } from "@/components/feedback";
 import { Sheet } from "@/components/ui";
 import { MAX_GIF_BYTES, saveMedia, useMediaUrl } from "@/lib/media";
 
 /**
- * GIFs, searchable like in a chat app.
+ * GIFs and stickers, picked like in a chat app: a search bar, quick
+ * categories and an endless grid of real GIFs from GIPHY (via /api/gifs,
+ * which keeps the key on the server). Picks are saved as "giphy:<id>".
+ * People can also upload their own .gif (kept on the device in the preview).
  *
- * - With a GIPHY API key (NEXT_PUBLIC_GIPHY_API_KEY), people search GIPHY's
- *   whole library, and real GIFs are saved on posts as "giphy:<id>".
- * - Without a key, they search the built-in library below: well over a
- *   hundred animated reaction cards that work offline.
- * - People can always upload their own .gif (kept on the device in the preview).
+ * The built-in animated cards below are no longer offered in the picker;
+ * they stay only so older posts, comments and messages still show.
  */
-const GIPHY_KEY = process.env.NEXT_PUBLIC_GIPHY_API_KEY ?? "";
 
 type Anim = "gif-bounce" | "gif-pulse" | "gif-rise" | "gif-wiggle" | "gif-spin";
 export interface BuiltInGif {
@@ -262,15 +261,6 @@ export const GIFS: BuiltInGif[] = [
   }),
 ];
 
-function searchBuiltIn(q: string): BuiltInGif[] {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return GIFS;
-  return GIFS.filter((g) => {
-    const hay = `${g.text} ${g.tags}`.toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
-}
-
 const giphyId = (id: string) => (/^[A-Za-z0-9]{4,40}$/.test(id) ? id : null);
 
 export function GifView({ id, size = "md" }: { id: string; size?: "sm" | "md" | "lg" }) {
@@ -306,50 +296,101 @@ function UploadedGif({ id, size }: { id: string; size: "sm" | "md" | "lg" }) {
   return <img src={url} alt="GIF" className={`rounded-xl object-contain ${cls}`} />;
 }
 
-type GiphyHit = { id: string; title: string; preview: string };
+type Hit = { id: string; title: string; preview: string; w: number; h: number };
+type Kind = "gifs" | "stickers";
 
-/** Searches GIPHY as you type (trending when the box is empty). */
-function useGiphy(q: string, enabled: boolean) {
-  const [state, setState] = useState<{ hits: GiphyHit[]; loading: boolean; failed: boolean }>({ hits: [], loading: false, failed: false });
-  useEffect(() => {
-    if (!enabled || !GIPHY_KEY) return;
-    const ctrl = new AbortController();
-    setState((s) => ({ ...s, loading: true, failed: false }));
-    const t = setTimeout(async () => {
+const CATEGORIES = ["Trending", "Hi", "Haha", "Love", "Sad", "Wow", "Yes", "No", "Thank you", "Congrats", "Money", "Dance", "Party", "Good luck", "Omg", "Bye"];
+
+/** Pages through /api/gifs as the person scrolls. */
+function useGifSearch(q: string, kind: Kind, enabled: boolean) {
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [next, setNext] = useState<number | null>(0);
+  const [loading, setLoading] = useState(false);
+  const [configured, setConfigured] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const req = useRef(0);
+
+  const load = useCallback(
+    async (offset: number, reset: boolean) => {
+      const my = ++req.current;
+      setLoading(true);
+      setFailed(false);
       try {
-        const term = q.trim();
-        const url = term
-          ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(GIPHY_KEY)}&q=${encodeURIComponent(term)}&limit=48&rating=pg`
-          : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(GIPHY_KEY)}&limit=48&rating=pg`;
-        const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const json = (await res.json()) as { data: { id: string; title: string; images: { fixed_width_small?: { url: string }; fixed_width: { url: string } } }[] };
-        const hits = json.data.filter((d) => giphyId(d.id)).map((d) => ({ id: d.id, title: d.title || "GIF", preview: (d.images.fixed_width_small ?? d.images.fixed_width).url }));
-        setState({ hits, loading: false, failed: false });
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") setState({ hits: [], loading: false, failed: true });
+        const params = new URLSearchParams({ q: q.trim(), type: kind, offset: String(offset) });
+        const res = await fetch(`/api/gifs?${params}`);
+        const json = (await res.json()) as { configured: boolean; items: Hit[]; next: number | null; error?: boolean };
+        if (my !== req.current) return;
+        setConfigured(json.configured);
+        setFailed(!!json.error);
+        setHits((prev) => {
+          const base = reset ? [] : prev;
+          const seen = new Set(base.map((h) => h.id));
+          return [...base, ...json.items.filter((h) => !seen.has(h.id))];
+        });
+        setNext(json.next);
+      } catch {
+        if (my === req.current) {
+          setFailed(true);
+          setNext(null);
+        }
+      } finally {
+        if (my === req.current) setLoading(false);
       }
-    }, 300);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [q, enabled]);
-  return state;
+    },
+    [q, kind],
+  );
+
+  useEffect(() => {
+    if (!enabled) return;
+    setHits([]);
+    setNext(0);
+    const t = setTimeout(() => void load(0, true), q ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [load, enabled, q]);
+
+  const more = useCallback(() => {
+    if (!loading && next !== null && next > 0) void load(next, false);
+  }, [loading, next, load]);
+
+  return { hits, loading, configured, failed, hasMore: next !== null && next > 0, more };
+}
+
+/** Splits hits into three columns, each new one going to the shortest column. */
+function toColumns(hits: Hit[], n = 3) {
+  const cols: Hit[][] = Array.from({ length: n }, () => []);
+  const heights = new Array<number>(n).fill(0);
+  for (const h of hits) {
+    const i = heights.indexOf(Math.min(...heights));
+    cols[i]!.push(h);
+    heights[i]! += h.h / h.w;
+  }
+  return cols;
 }
 
 export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState<Kind>("gifs");
   const { toast } = useFeedback();
-  const giphy = useGiphy(q, open);
-  const useGiphyResults = !!GIPHY_KEY && !giphy.failed;
-  const builtIn = useMemo(() => searchBuiltIn(q), [q]);
+  const { hits, loading, configured, failed, hasMore, more } = useGifSearch(q, kind, open);
 
   useEffect(() => {
-    if (!open) setQ("");
+    if (!open) {
+      setQ("");
+      setKind("gifs");
+    }
   }, [open]);
+
+  // Endless scroll: load the next page when the bottom comes into view.
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !open) return;
+    const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && more(), { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, open, hits.length]);
 
   function pick(id: string) {
     onPick(id);
@@ -372,69 +413,80 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
     }
   }
 
-  const count = useGiphyResults ? giphy.hits.length : builtIn.length;
+  const active = q.trim().toLowerCase();
+  const chip = "press h-9 shrink-0 rounded-full px-4 text-[14px] font-semibold transition-colors";
 
   return (
-    <Sheet open={open} onClose={onClose} title="Add a GIF">
-      <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-surface px-5 pb-3 pt-4">
+    <Sheet open={open} onClose={onClose} title={kind === "gifs" ? "GIFs" : "Stickers"}>
+      <div className="sticky -top-4 z-10 -mx-5 -mt-4 space-y-3 bg-surface px-5 pb-3 pt-4">
+        <div role="tablist" aria-label="GIFs or stickers" className="mx-auto grid w-56 grid-cols-2 rounded-full bg-elevated p-1">
+          {(["gifs", "stickers"] as const).map((k) => (
+            <button key={k} role="tab" type="button" aria-selected={kind === k} onClick={() => setKind(k)} className={`h-8 rounded-full text-[13px] font-bold ${kind === k ? "bg-surface shadow-sm" : "text-muted"}`}>
+              {k === "gifs" ? "GIF" : "Stickers"}
+            </button>
+          ))}
+        </div>
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <label htmlFor="gif-q" className="sr-only">Search GIFs</label>
+          <label htmlFor="gif-q" className="sr-only">Search {kind === "gifs" ? "GIFs" : "stickers"}</label>
           <input
             id="gif-q"
-            autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Search GIFs, e.g. happy, money, dance"
-            className="h-12 w-full rounded-full border border-line bg-surface pl-11 pr-11 text-[15px] outline-none focus:border-brand-400"
+            placeholder={kind === "gifs" ? "Search GIPHY" : "Search stickers"}
+            className="h-11 w-full rounded-full bg-elevated pl-11 pr-11 text-[15px] outline-none focus:ring-2 focus:ring-brand-400"
           />
           {q && (
-            <button type="button" onClick={() => setQ("")} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-elevated" aria-label="Clear GIF search">
+            <button type="button" onClick={() => setQ("")} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-surface" aria-label="Clear search">
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
-        <p className="mt-2 text-[12px] text-muted" aria-live="polite">
-          {useGiphyResults && giphy.loading ? "Searching…" : `${count} ${count === 1 ? "GIF" : "GIFs"}${q.trim() ? ` for “${q.trim()}”` : ""}`}
-        </p>
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+          {CATEGORIES.map((c) => {
+            const on = c === "Trending" ? !active : active === c.toLowerCase();
+            return (
+              <button key={c} type="button" onClick={() => setQ(c === "Trending" ? "" : c)} aria-pressed={on} className={`${chip} ${on ? "bg-ink text-canvas" : "bg-elevated hover:bg-line"}`}>
+                {c}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {useGiphyResults ? (
-        giphy.hits.length > 0 ? (
-          <ul className="columns-2 gap-2 sm:columns-3">
-            {giphy.hits.map((h) => (
-              <li key={h.id} className="mb-2 break-inside-avoid">
-                <button type="button" onClick={() => pick(`giphy:${h.id}`)} className="press block w-full overflow-hidden rounded-xl bg-elevated ring-1 ring-line hover:ring-2 hover:ring-brand-400" aria-label={`Use GIF: ${h.title}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={h.preview} alt="" loading="lazy" className="block w-full" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          !giphy.loading && <p className="py-8 text-center text-sm text-muted">No GIFs found. Try another word.</p>
-        )
-      ) : builtIn.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {builtIn.map((g) => (
-            <li key={g.id}>
-              <button type="button" onClick={() => pick(g.id)} className="press block w-full overflow-hidden rounded-xl ring-1 ring-line hover:ring-2 hover:ring-brand-400" aria-label={`Use GIF ${g.text}`}>
-                <div className="pointer-events-none [&>div]:!h-24 [&>div]:!w-full">
-                  <GifView id={g.id} size="sm" />
-                </div>
-              </button>
-            </li>
+      {!configured ? (
+        <p className="py-8 text-center text-sm text-muted">GIF search turns on once a GIPHY key is added to the site settings. You can still upload your own GIF below.</p>
+      ) : hits.length > 0 ? (
+        <div className="grid grid-cols-3 gap-1.5">
+          {toColumns(hits).map((col, i) => (
+            <ul key={i} className="flex flex-col gap-1.5">
+              {col.map((h) => (
+                <li key={h.id}>
+                  <button type="button" onClick={() => pick(`giphy:${h.id}`)} className={`press block w-full overflow-hidden rounded-lg hover:ring-2 hover:ring-brand-400 ${kind === "gifs" ? "bg-elevated" : ""}`} style={{ aspectRatio: `${h.w} / ${h.h}` }} aria-label={`Use ${kind === "gifs" ? "GIF" : "sticker"}: ${h.title}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={h.preview} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           ))}
-        </ul>
+        </div>
+      ) : loading ? (
+        <div className="grid grid-cols-3 gap-1.5" aria-label="Loading GIFs">
+          {Array.from({ length: 9 }, (_, i) => <div key={i} className={`skeleton rounded-lg ${i % 2 ? "h-36" : "h-28"}`} />)}
+        </div>
       ) : (
-        <p className="py-8 text-center text-sm text-muted">No GIFs found for “{q.trim()}”. Try “happy”, “money” or “love”.</p>
+        <p className="py-8 text-center text-sm text-muted">{failed ? "GIFs didn't load. Check your connection and try again." : `Nothing found for “${q.trim()}”. Try another word.`}</p>
       )}
 
-      {useGiphyResults && <p className="mt-3 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">Powered by GIPHY</p>}
+      <div ref={endRef} aria-hidden="true" />
+      {hits.length > 0 && loading && <p className="flex justify-center py-3 text-muted"><Loader2 className="h-5 w-5 animate-spin" /></p>}
+      {hits.length > 0 && !hasMore && !loading && <p className="py-3 text-center text-[12px] text-muted">That's all for now</p>}
+      {configured && <p className="mt-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">Powered by GIPHY</p>}
       <input ref={fileRef} type="file" accept="image/gif" className="sr-only" onChange={upload} tabIndex={-1} />
-      <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="press mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-brand-300 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+      <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-elevated text-sm font-semibold hover:bg-line">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload your own GIF
       </button>
     </Sheet>

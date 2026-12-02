@@ -116,7 +116,7 @@ export function Composer({ autoFocus = false, onDone }: { autoFocus?: boolean; o
             }}
             maxLength={LIMIT}
             rows={caption.length > 80 ? 4 : 2}
-            placeholder={session.role === "business" ? "Share a thought, a launch or a deal… #tags help creators find you" : "Start a thought… add #tags so brands find you"}
+            placeholder={session.role === "business" ? "What's new? Add #tags so creators find you" : "What's new? Add #tags so brands find you"}
             className="mt-0.5 w-full resize-none bg-transparent text-[16px] leading-snug outline-none placeholder:text-muted"
             aria-invalid={!!error}
             aria-describedby={error ? "composer-err" : undefined}

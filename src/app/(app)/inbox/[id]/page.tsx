@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { ArchiveRestore, Check, CheckCheck, Handshake, ImagePlus, Loader2, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
+import { ArchiveRestore, Ban, Check, CheckCheck, Copy, Handshake, ImagePlus, Link2, Loader2, Menu, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
 import { MediaImage, storePhoto } from "@/components/image-slot";
 import { deleteMedia } from "@/lib/media";
 import { Avatar, VerifiedMark } from "@/components/art";
@@ -15,6 +15,7 @@ import { earningShort } from "@/lib/catalog";
 import { timeAgo } from "@/lib/format";
 import { profileByHandle } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
+import { SITE } from "@/lib/site";
 import { folderHref, useThreads, type ViewMessage } from "@/lib/threads";
 import type { DealOffer } from "@/lib/types";
 
@@ -95,7 +96,11 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
   const { id } = use(params);
   const { all, send, folders } = useThreads();
   const thread = all.find((t) => t.id === id);
-  const { update, readThreads, toggle, session } = useStore();
+  const { update, readThreads, toggle, session, blockedProfiles, programs } = useStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkProgram, setLinkProgram] = useState("");
   const { toast, confirm } = useFeedback();
   const [body, setBody] = useState("");
   const [gif, setGif] = useState<string | undefined>();
@@ -146,6 +151,18 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   const keyboardOpen = kb > 0;
   useEffect(() => {
     if (keyboardOpen) endRef.current?.scrollIntoView({ block: "end" });
@@ -163,6 +180,10 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
   }
   const p = thread.profile;
   const folder = folders.find((f) => f.id === thread.folder);
+  const blocked = blockedProfiles.includes(p.handle);
+  const isBusiness = session?.role === "business";
+  const myPrograms = programs.filter((pr) => pr.ownerHandle === session?.handle && pr.status === "active");
+  const affiliateUrl = (programId: string) => `${SITE.url}/u/${session?.handle ?? ""}?program=${encodeURIComponent(programId)}&ref=${encodeURIComponent(p.handle)}`;
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -205,6 +226,7 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
   }
 
   async function trash() {
+    setMenuOpen(false);
     if (thread!.trashed) {
       toggle("trashedThreads", id);
       toast("Conversation restored");
@@ -215,7 +237,44 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
     toast("Moved to Trash", "info");
   }
 
+  async function block() {
+    setMenuOpen(false);
+    if (blocked) {
+      toggle("blockedProfiles", p.handle);
+      toast(`${p.name} is unblocked`, "info");
+      return;
+    }
+    if (!(await confirm({ title: `Block ${p.name}?`, body: "You won't be able to message each other until you unblock them. They won't be told.", confirmLabel: "Block", danger: true }))) return;
+    toggle("blockedProfiles", p.handle);
+    toast(`${p.name} is blocked`, "info");
+  }
+
+  function openAffiliate() {
+    setMenuOpen(false);
+    setLinkProgram(myPrograms[0]?.id ?? "");
+    setLinkOpen(true);
+  }
+
+  function sendAffiliate() {
+    const prog = myPrograms.find((pr) => pr.id === linkProgram);
+    if (!prog) return;
+    send(id, { body: `Here's your affiliate link for ${prog.name} 🔗\n${affiliateUrl(prog.id)}` });
+    setLinkOpen(false);
+    toast("Affiliate link sent 🔗");
+  }
+
+  async function copyAffiliate() {
+    if (!linkProgram) return;
+    try {
+      await navigator.clipboard.writeText(affiliateUrl(linkProgram));
+      toast("Link copied");
+    } catch {
+      toast("We couldn't copy the link. Please copy it by hand.", "error");
+    }
+  }
+
   function star() {
+    setMenuOpen(false);
     toggle("starredThreads", id);
     toast(thread!.starred ? "Removed from Starred" : "Starred! Find it in Starred.", thread!.starred ? "info" : "success");
   }
@@ -228,18 +287,38 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
         action={
           <div className="flex items-center gap-1">
             {thread.sample && <SampleTag className="mr-1" />}
-            <button onClick={star} aria-pressed={thread.starred} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={thread.starred ? "Remove star" : "Star this conversation"} title={thread.starred ? "Remove star" : "Star"}>
-              <Star className={`h-5 w-5 ${thread.starred ? "animate-pop fill-signal text-signal" : ""}`} />
-            </button>
-            {!thread.pinned && (
-              <button onClick={trash} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={thread.trashed ? "Restore from Trash" : "Move to Trash"} title={thread.trashed ? "Restore" : "Move to Trash"}>
-                {thread.trashed ? <ArchiveRestore className="h-5 w-5" /> : <Trash2 className="h-5 w-5" />}
+            <div ref={menuRef} className="relative">
+              <button onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label="Conversation options" title="Options">
+                <Menu className="h-5 w-5" />
               </button>
-            )}
+              {menuOpen && (
+                <div role="menu" className="animate-scale-in absolute right-0 top-full z-50 mt-1 w-56 origin-top-right overflow-hidden rounded-2xl border border-line bg-surface py-1 shadow-xl">
+                  <button role="menuitem" onClick={star} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas">
+                    <Star className={`h-4 w-4 ${thread.starred ? "fill-signal text-signal" : ""}`} /> {thread.starred ? "Remove star" : "Star"}
+                  </button>
+                  {!thread.pinned && (
+                    <button role="menuitem" onClick={trash} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas">
+                      {thread.trashed ? <><ArchiveRestore className="h-4 w-4" /> Restore from Trash</> : <><Trash2 className="h-4 w-4" /> Delete</>}
+                    </button>
+                  )}
+                  {!p.system && (
+                    <button role="menuitem" onClick={block} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas text-danger">
+                      <Ban className="h-4 w-4" /> {blocked ? "Unblock" : "Block"}
+                    </button>
+                  )}
+                  {isBusiness && !p.system && (
+                    <button role="menuitem" onClick={openAffiliate} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas border-t border-line">
+                      <Link2 className="h-4 w-4" /> Create affiliate link
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         }
       />
-      {thread.trashed && <p className="mb-3 border-l-2 border-signal py-1 pl-3 text-sm text-muted">This conversation is in Trash. Tap the restore button above to move it back.</p>}
+      {blocked && <p className="mb-3 border-l-2 border-danger py-1 pl-3 text-sm text-muted">You blocked {p.name}. Unblock them from the menu to send messages again.</p>}
+      {thread.trashed && <p className="mb-3 border-l-2 border-signal py-1 pl-3 text-sm text-muted">This conversation is in Trash. Open the menu above to restore it.</p>}
       <div className="flex min-h-[60dvh] flex-col">
         <Link href={p.system ? "#" : `/u/${p.handle}`} className="group mb-4 flex flex-col items-center text-center">
           <Avatar name={p.name} tone={p.tone} size="lg" square={p.kind === "business"} ring={thread.pinned} />
@@ -254,6 +333,12 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
         </div>
         <div className="md:hidden" style={{ height: composerH }} aria-hidden="true" />
         <div ref={endRef} />
+        {blocked ? (
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center md:sticky md:bottom-4 md:mt-3 md:rounded-[24px] md:border md:py-3">
+            <p className="text-sm text-muted">You can't message {p.name} while they're blocked.</p>
+            <button type="button" onClick={block} className="mt-1 text-sm font-semibold text-brand-700 hover:underline">Unblock</button>
+          </div>
+        ) : (
         <form ref={composerRef} onSubmit={submit} className="fixed inset-x-0 bottom-[var(--kb,0px)] z-40 border-t border-line bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:sticky md:bottom-4 md:z-auto md:mt-3 md:border-0 md:bg-transparent md:px-0 md:pb-0 md:pt-0" style={{ "--kb": `${kb}px` } as React.CSSProperties} noValidate>
           {photo && (
             <div className="relative mb-2 inline-block">
@@ -321,9 +406,35 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
           </div>
           {error && <p id="msg-err" role="alert" className="mt-1 px-3 text-[12px] text-danger">{error}</p>}
         </form>
+        )}
       </div>
 
       <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={setGif} />
+      <Sheet open={linkOpen} onClose={() => setLinkOpen(false)} title={`Affiliate link for ${p.name}`}>
+        {myPrograms.length === 0 ? (
+          <div className="space-y-4 text-center">
+            <p className="text-sm text-muted">You need an active affiliate program first. Create one, then come back to send {p.name} their link.</p>
+            <ButtonLink href="/affiliates/new" className="w-full">Create a program</ButtonLink>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-[13px] font-medium">Which program?</legend>
+              {myPrograms.map((pr) => (
+                <label key={pr.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${linkProgram === pr.id ? "border-brand-400 bg-brand-50" : "border-line"}`}>
+                  <input type="radio" name="aff-program" value={pr.id} checked={linkProgram === pr.id} onChange={() => setLinkProgram(pr.id)} className="accent-brand-600" />
+                  <span className="text-sm font-semibold">{pr.name}</span>
+                </label>
+              ))}
+            </fieldset>
+            {linkProgram && <p className="break-all rounded-xl bg-elevated px-3 py-2 text-[12px] text-muted">{affiliateUrl(linkProgram)}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" onClick={copyAffiliate}><Copy className="h-4 w-4" /> Copy</Button>
+              <Button type="button" onClick={sendAffiliate}><SendHorizontal className="h-4 w-4" /> Send in chat</Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
       <Sheet open={offerOpen} onClose={() => setOfferOpen(false)} title={`Deal offer to ${p.name}`}>
         <form onSubmit={sendOffer} noValidate className="space-y-5">
           <DealFields draft={deal} onChange={setDeal} errors={dealErrors} currency={session?.currency} />

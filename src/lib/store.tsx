@@ -40,6 +40,8 @@ interface StoreState {
   starredProfiles: string[];
   /** profiles removed from Search results ("Remove"); restorable */
   hiddenProfiles: string[];
+  /** profiles the user blocked from a conversation; they can't be messaged until unblocked */
+  blockedProfiles: string[];
   /** emoji reaction per post id */
   reactions: Record<string, string>;
   /** opportunities the business posted */
@@ -52,7 +54,7 @@ interface StoreState {
   clearedNotifications: string[];
 }
 
-export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "oppApplied" | "clearedNotifications";
+export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
 
 const EMPTY: StoreState = {
   session: null,
@@ -75,6 +77,7 @@ const EMPTY: StoreState = {
   dismissedTips: [],
   starredProfiles: [],
   hiddenProfiles: [],
+  blockedProfiles: [],
   reactions: {},
   opportunities: [],
   oppApplied: [],
