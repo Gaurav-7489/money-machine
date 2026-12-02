@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Briefcase, Check, ChevronRight, UserRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Briefcase, Check, ChevronRight, UserRound } from "lucide-react";
 import { Logo, LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme";
 import { Checkout } from "@/components/landing/checkout";
@@ -139,6 +140,21 @@ function Front({ side, onSwitch }: { side: Side; onSwitch: () => void }) {
   );
 }
 
+/**
+ * TEMPORARY: a way into the app until sign-in after purchase is built.
+ * Delete this component (and its use in <Welcome>) once checkout logs people in.
+ */
+function TempEnterButton() {
+  return (
+    <Link
+      href="/onboarding"
+      className="press fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-canvas shadow-lg"
+    >
+      Enter app <ArrowRight className="h-4 w-4" />
+    </Link>
+  );
+}
+
 export function Welcome() {
   const { session, ready } = useStore();
   const router = useRouter();
@@ -167,5 +183,10 @@ export function Welcome() {
     window.scrollTo({ top: 0 });
   }
 
-  return side ? <Front side={side} onSwitch={() => choose(null)} /> : <RoleGate onChoose={choose} />;
+  return (
+    <>
+      {side ? <Front side={side} onSwitch={() => choose(null)} /> : <RoleGate onChoose={choose} />}
+      <TempEnterButton />
+    </>
+  );
 }
