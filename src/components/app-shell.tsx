@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { Bell, ChevronRight } from "lucide-react";
 import { Logo, LogoMark } from "./logo";
 import { Avatar } from "./art";
-import { MESSAGE_FOLDERS, SOCIAL_NAV, isActive, primaryNav, toolsNav } from "./nav";
+import { SOCIAL_NAV, isActive, primaryNav, toolsNav } from "./nav";
 import { useStore } from "@/lib/store";
 import { useThreads } from "@/lib/threads";
 import { InstallBanner } from "./install-prompt";
@@ -37,19 +37,6 @@ function NavLink({ href, label, icon: Icon, active, badge, small }: { href: stri
   );
 }
 
-function FolderLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const current = pathname === "/inbox" ? params.get("box") ?? "all" : null;
-  return (
-    <div className="ml-[22px] mt-0.5 space-y-0.5 border-l border-line pl-2" onClick={onNavigate}>
-      {MESSAGE_FOLDERS.filter((f) => f.folder !== "all").map((f) => (
-        <NavLink key={f.href} href={f.href} label={f.label} icon={f.icon} active={current === f.folder} small />
-      ))}
-    </div>
-  );
-}
-
 function Sidebar() {
   const pathname = usePathname();
   const { session } = useStore();
@@ -63,16 +50,9 @@ function Sidebar() {
       </Link>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
         {MAIN.map((i) => (
-          <div key={i.href}>
-            <NavLink {...i} active={isActive(pathname, i.href) || (i.href === "/explore" && pathname.startsWith("/u/"))} badge={i.href === "/inbox" ? unreadCount : undefined} />
-            {i.href === "/inbox" && (
-              <Suspense>
-                <FolderLinks />
-              </Suspense>
-            )}
-          </div>
+          <NavLink key={i.href} {...i} active={isActive(pathname, i.href) || (i.href === "/explore" && pathname.startsWith("/u/"))} badge={i.href === "/inbox" ? unreadCount : undefined} />
         ))}
-        {SOCIAL_NAV.map((i) => (
+        {SOCIAL_NAV.filter((i) => i.href !== "/notifications").map((i) => (
           <NavLink key={i.href} {...i} active={isActive(pathname, i.href)} />
         ))}
         <div className="my-2 border-t border-line" />
@@ -241,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         <TopBar />
         <DesktopHeader />
-        <InstallBanner />
+        {pathname === "/home" && <InstallBanner />}
         {!saveOk && (
           <p role="alert" className="mx-4 mt-3 rounded-xl border border-danger/40 px-4 py-2.5 text-sm text-danger md:mx-6">
             This device&apos;s storage is full, so your latest changes can&apos;t be saved. Try removing a photo post.

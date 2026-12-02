@@ -9,7 +9,7 @@
  * presented as verified.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AffiliateApplication, AffiliateLink, AffiliateProgram, Comment, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
+import type { AffiliateApplication, AffiliateProgram, Comment, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
 
 interface StoreState {
   session: Session | null;
@@ -40,6 +40,8 @@ interface StoreState {
   starredProfiles: string[];
   /** profiles removed from Search results ("Remove"); restorable */
   hiddenProfiles: string[];
+  /** profiles the user blocked from a conversation; they can't be messaged until unblocked */
+  blockedProfiles: string[];
   /** emoji reaction per post id */
   reactions: Record<string, string>;
   /** opportunities the business posted */
@@ -50,13 +52,9 @@ interface StoreState {
   lastBulkDmAt: string | null;
   /** notification keys the user cleared; a newer event gets a new key and shows again */
   clearedNotifications: string[];
-  /** profile handles the user blocked from messaging them */
-  blockedProfiles: string[];
-  /** affiliate links the business created for creators from a DM */
-  affiliateLinks: AffiliateLink[];
 }
 
-export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "oppApplied" | "clearedNotifications" | "blockedProfiles";
+export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
 
 const EMPTY: StoreState = {
   session: null,
@@ -79,13 +77,12 @@ const EMPTY: StoreState = {
   dismissedTips: [],
   starredProfiles: [],
   hiddenProfiles: [],
+  blockedProfiles: [],
   reactions: {},
   opportunities: [],
   oppApplied: [],
   lastBulkDmAt: null,
   clearedNotifications: [],
-  blockedProfiles: [],
-  affiliateLinks: [],
 };
 
 const KEY = "mm.preview.v1";
