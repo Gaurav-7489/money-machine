@@ -9,7 +9,7 @@ export interface ProfileDetails {
   niches?: string[];
   /** What this account wants to find in Search (creators: brand types, businesses: creator types). */
   lookingFor?: string[];
-  /** typical pay per video / reel in whole rupees */
+  /** typical pay per video / reel in whole US dollars */
   payPerVideoMin?: number;
   payPerVideoMax?: number;
   /** @deprecated replaced by perSaleMin / perSaleMax; kept so older saved profiles load */
@@ -23,7 +23,7 @@ export interface ProfileDetails {
   /** on-device media ids (IndexedDB) for the profile photo and cover photo */
   avatarId?: string;
   coverId?: string;
-  /** whole rupees per post / deliverable */
+  /** whole US dollars per post / deliverable */
   priceFrom?: number;
   priceTo?: number;
   /** @deprecated single per-sale price from older saves; read as perSaleMin */
@@ -71,11 +71,11 @@ export interface FinancialRecord {
   /** income = creator earnings; spending = business investment; revenue = business sales */
   kind: "income" | "spending" | "revenue";
   title: string;
-  amount: number; // whole rupees
+  amount: number; // whole US dollars
   category: IncomeCategory | SpendingCategory | RevenueCategory;
   date: string; // ISO yyyy-mm-dd
   counterparty?: string;
-  /** ISO 4217 code the amount was entered in; rupees when missing */
+  /** ISO 4217 code the amount was entered in; dollars when missing */
   currency?: string;
   source: RecordSource;
   createdAt: string;
@@ -168,7 +168,7 @@ export interface DealOffer {
   budgetMax?: number;
   deliverables: { count: number; type: string }[];
   note: string;
-  /** ISO 4217 code the budget is written in (the sender's currency); rupees when missing */
+  /** ISO 4217 code the budget is written in (the sender's currency); dollars when missing */
   currency?: string;
 }
 
@@ -185,7 +185,7 @@ export interface Opportunity {
   details: string;
   createdAt: string;
   sample?: boolean;
-  /** ISO 4217 code of the budget; rupees when missing */
+  /** ISO 4217 code of the budget; dollars when missing */
   currency?: string;
   /** optional on-device cover photo */
   coverId?: string;

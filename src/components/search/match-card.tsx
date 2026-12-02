@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/format";
 import { matchLabel, type MatchResult } from "@/lib/match";
 import type { Profile } from "@/lib/sample-data";
 
-/** "₹5,000 – ₹20,000", "₹5,000", or null when there's no price. */
+/** "$50 – $250", "$50", or null when there's no price. */
 export function rangeText(from: number | undefined, to: number | undefined, currency?: string): string | null {
   if (from === undefined && to === undefined) return null;
   const f = (v: number) => formatMoney(v, currency);

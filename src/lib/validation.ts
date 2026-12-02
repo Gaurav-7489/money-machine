@@ -7,7 +7,7 @@ export const financialRecordInput = z.object({
   title: z.string().trim().min(2, "Add a short description").max(80),
   amount: z.coerce
     .number({ message: "Enter an amount" })
-    .int("Use whole rupees")
+    .int("Use whole dollars")
     .positive("Amount must be more than 0")
     .max(100_000_000, "That amount looks too large"),
   category: z.string().min(1),
@@ -65,7 +65,7 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 }
 
 const optionalRupees = z
-  .union([z.literal(""), z.coerce.number({ message: "Use numbers only" }).int("Use whole rupees").min(0, "Can't be below 0").max(100_000_000, "That amount looks too large")])
+  .union([z.literal(""), z.coerce.number({ message: "Use numbers only" }).int("Use whole dollars").min(0, "Can't be below 0").max(100_000_000, "That amount looks too large")])
   .transform((v) => (v === "" ? undefined : v));
 
 const socialHandle = z

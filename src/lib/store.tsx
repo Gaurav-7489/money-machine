@@ -52,6 +52,8 @@ interface StoreState {
   lastBulkDmAt: string | null;
   /** notification keys the user cleared; a newer event gets a new key and shows again */
   clearedNotifications: string[];
+  /** Stripe Checkout session id from paying on the landing page (finds the subscription) */
+  checkoutSessionId: string | null;
 }
 
 export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
@@ -83,6 +85,7 @@ const EMPTY: StoreState = {
   oppApplied: [],
   lastBulkDmAt: null,
   clearedNotifications: [],
+  checkoutSessionId: null,
 };
 
 const KEY = "mm.preview.v1";
@@ -143,7 +146,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       [key]: on ? [...s[key], ...ids.filter((id) => !s[key].includes(id))] : s[key].filter((x) => !ids.includes(x)),
     }));
   }, []);
-  const reset = useCallback(() => setState(EMPTY), []);
+  // Logging out keeps the link to the paid subscription on this device.
+  const reset = useCallback(() => setState((s) => ({ ...EMPTY, checkoutSessionId: s.checkoutSessionId })), []);
 
   const api = useMemo(() => ({ ...state, ready, saveOk, update, toggle, setMany, reset }), [state, ready, saveOk, update, toggle, setMany, reset]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

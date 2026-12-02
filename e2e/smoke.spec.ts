@@ -38,10 +38,10 @@ test("creator can record income and earn a badge", async ({ page }) => {
   await expect(page.getByText("No income recorded yet")).toBeVisible();
   await page.getByRole("button", { name: /add earning/i }).click();
   await page.getByLabel("Description").fill("Skincare collab");
-  await page.getByLabel("Amount (₹)").fill("2500");
+  await page.getByLabel("Amount ($)").fill("2500");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Skincare collab")).toBeVisible();
-  await expect(page.getByText("₹2,500").first()).toBeVisible();
+  await expect(page.getByText("$2,500").first()).toBeVisible();
   await page.goto("/badges");
   await expect(page.getByText("1 of 6 earned")).toBeVisible();
 });
@@ -57,7 +57,7 @@ test("business can publish an affiliate program", async ({ page }) => {
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page).toHaveURL(/\/affiliates$/);
   await expect(page.getByText("Test Brand Affiliate")).toBeVisible();
-  await expect(page.getByText("₹100 – ₹250 per sale").first()).toBeVisible();
+  await expect(page.getByText("$100 – $250 per sale").first()).toBeVisible();
 });
 
 test("app pages redirect to welcome without a profile", async ({ page }) => {

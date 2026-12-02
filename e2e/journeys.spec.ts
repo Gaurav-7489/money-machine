@@ -48,11 +48,11 @@ test("search: free-text bar opens the options, prices follow the way of working"
   await expect(options).toBeVisible();
   await expect(options.getByText("Budget per video")).toHaveCount(0);
   await options.getByRole("button", { name: "Brand deals" }).click();
-  await expect(options.getByText("Budget per video (₹)")).toBeVisible();
+  await expect(options.getByText("Budget per video ($)")).toBeVisible();
   await options.getByRole("button", { name: "Affiliate marketing" }).click();
-  await expect(options.getByText("Price per sale (₹)")).toBeVisible();
+  await expect(options.getByText("Price per sale ($)")).toBeVisible();
   await options.getByRole("button", { name: "UGC" }).click();
-  await expect(options.getByText("Price per 1,000 views (₹)")).toBeVisible();
+  await expect(options.getByText("Price per 1,000 views ($)")).toBeVisible();
   await options.getByRole("button", { name: /Show \d+ creators?/ }).click();
   await expect(options).toBeHidden();
   await expect(page).toHaveURL(/earn=/);
@@ -68,10 +68,13 @@ test("business: matched creators, match levels, select all and bulk DM once ever
   await page.getByRole("radio", { name: /90%\+/ }).click();
   await expect(page).toHaveURL(/match=90/);
   await page.getByRole("radio", { name: /^All/ }).click();
+  await expect(page.getByRole("button", { name: /Bulk DM/ })).toHaveCount(0);
   await page.getByRole("button", { name: /Select all/ }).click();
   await page.getByRole("button", { name: /Bulk DM/ }).click();
-  await page.getByLabel("Minimum budget (₹)").fill("5000");
-  await page.getByLabel("Maximum budget (₹)").fill("20000");
+  await page.getByLabel("Minimum budget ($)").fill("50");
+  await page.getByLabel("Maximum budget ($)").fill("250");
+  await page.getByLabel("Number of Reels").fill("40");
+  await expect(page.getByText("40 Reels")).toBeVisible();
   await page.getByLabel("Note / message").fill("We'd love to send you our new serum!");
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.getByRole("button", { name: "Change" }).click();
@@ -163,7 +166,7 @@ test("feed: post a thought with a GIF, react, comment with a GIF, repost", async
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByText("Your thought is live! ✨")).toBeVisible();
   const post = page.getByRole("article").filter({ hasText: "Hello from the e2e test" });
-  await expect(post.getByRole("img", { name: "GIF" })).toBeVisible();
+  await expect(post.getByRole("img", { name: "GIF" })).toHaveAttribute("src", /media\.giphy\.com\/media\/Haha2abcd\//);
 
   await post.getByRole("button", { name: "React with an emoji" }).click();
   await post.getByRole("menuitem", { name: "React 🔥" }).click();
@@ -185,6 +188,7 @@ test("opportunities: business posts, creator applies", async ({ page }) => {
   await page.getByRole("tab", { name: "Opportunities" }).click();
   await page.getByRole("button", { name: /Post an opportunity/ }).click();
   await page.getByLabel("Title").fill("Glow launch");
+  await page.getByLabel(/Creator types you want/).fill("skincare, makeup");
   await page.getByLabel("Details").fill("Show our serum in your routine.");
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByRole("article", { name: "Glow launch" })).toBeVisible();
@@ -204,16 +208,16 @@ test("business sees profit, not earnings; creator sees earnings", async ({ page 
   await expect(page.getByRole("heading", { name: "Grow & Scale" })).toBeVisible();
   await page.getByRole("button", { name: /add investment/i }).click();
   await page.getByLabel("Description").fill("Reel with a creator");
-  await page.getByLabel("Amount (₹)").fill("1000");
+  await page.getByLabel("Amount ($)").fill("1000");
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("tab", { name: "Scaling" }).click();
   await page.getByRole("button", { name: /add revenue/i }).click();
   await page.getByLabel("Description").fill("Website sales");
-  await page.getByLabel("Amount (₹)").fill("4000");
+  await page.getByLabel("Amount ($)").fill("4000");
   await page.getByRole("button", { name: "Save" }).click();
   await page.goto("/profile");
   await expect(page.getByText("Profit", { exact: true })).toBeVisible();
-  await expect(page.getByText("₹3,000").first()).toBeVisible();
+  await expect(page.getByText("$3,000").first()).toBeVisible();
 });
 
 test("public profile: DM, add friend, star", async ({ page }) => {
@@ -256,10 +260,11 @@ test("no horizontal overflow or console errors on main pages", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test("landing: editorial hero, theme toggle and CTA", async ({ page }) => {
+test("landing: role choice, theme toggle and Enter app", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Cash out.");
-  await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Money Machine");
+  await expect(page.getByRole("button", { name: /content creator/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Enter app" })).toBeVisible();
   const before = await page.locator("html").getAttribute("data-theme");
   await page.getByRole("button", { name: /switch to (dark|white) theme/i }).first().click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", before ?? "");
@@ -311,7 +316,7 @@ test("notifications: dismiss one, then clear all", async ({ page }) => {
   await expect(page.getByText("You're all caught up")).toBeVisible();
 });
 
-test("country sets the account currency", async ({ page }) => {
+test("amounts stay in US dollars whatever the country", async ({ page }) => {
   await onboard(page);
   await page.goto("/profile");
   await page.getByRole("button", { name: "Edit Profile" }).click();
@@ -321,9 +326,9 @@ test("country sets the account currency", async ({ page }) => {
   await page.goto("/money");
   await page.getByRole("button", { name: /add earning/i }).click();
   await page.getByLabel("Description").fill("Hotel shoot");
-  await page.getByLabel(/^Amount \(AED\)/).fill("1200");
+  await page.getByLabel(/^Amount \(\$\)/).fill("1200");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText(/AED\s?1,200/).first()).toBeVisible();
+  await expect(page.getByText("$1,200").first()).toBeVisible();
 });
 
 test("DM menu: business sees Star, Delete, Block and Create affiliate link", async ({ page }) => {
@@ -342,4 +347,49 @@ test("DM menu: creators don't see Create affiliate link", async ({ page }) => {
   await page.getByRole("button", { name: "Conversation options" }).click();
   await expect(page.getByRole("menuitem", { name: "Block" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Create affiliate link" })).toHaveCount(0);
+});
+
+test("landing checkout offers monthly and 1 year", async ({ page }) => {
+  await page.goto("/?as=creator");
+  const join = page.getByRole("region", { name: "Join Money Machine" });
+  await expect(join.getByText("then $19/month")).toBeVisible();
+  await join.getByRole("radio", { name: "1 year" }).click();
+  await expect(join.getByText("$199", { exact: true })).toBeVisible();
+  await expect(join.getByRole("button", { name: "Get 1 year for $199" })).toBeVisible();
+  await page.goto("/?as=business");
+  await page.getByRole("region", { name: "Join Money Machine" }).getByRole("radio", { name: "1 year" }).click();
+  await expect(page.getByRole("button", { name: "Get 1 year for $299" })).toBeVisible();
+});
+
+test("profile links to Subscription; with no purchase it shows the plans", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/profile");
+  await page.getByRole("link", { name: /Subscription/ }).click();
+  await expect(page).toHaveURL(/\/subscription$/);
+  await expect(page.getByText(/No subscription on this device|Payments aren't switched on yet/)).toBeVisible();
+});
+
+test("subscription page shows months, next payment, cancel and upgrade", async ({ page }) => {
+  await onboard(page);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("mm.preview.v1") || "{}");
+    localStorage.setItem("mm.preview.v1", JSON.stringify({ ...s, checkoutSessionId: "cs_test_abcdefghijkl" }));
+  });
+  const sub = { side: "creator", billing: "monthly", status: "active", amount: 19, startedAt: "2026-09-10T00:00:00Z", periodEnd: "2027-01-10T00:00:00Z", cancelAtPeriodEnd: false, months: 3, paid: 39 };
+  await page.route("**/api/subscription**", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: sub });
+    const { action } = r.request().postDataJSON() as { action: string };
+    return r.fulfill({ json: action === "yearly" ? { ...sub, billing: "yearly", amount: 199 } : { ...sub, cancelAtPeriodEnd: action === "cancel" } });
+  });
+  await page.goto("/subscription");
+  await expect(page.getByText("$19 / month")).toBeVisible();
+  await expect(page.getByText("Months with us")).toBeVisible();
+  await expect(page.getByText("Jan 10, 2027")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel subscription" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel subscription" }).click();
+  await expect(page.getByRole("button", { name: "Keep my subscription" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep my subscription" }).click();
+  await page.getByRole("button", { name: /Switch to yearly/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pay $199" }).click();
+  await expect(page.getByText("$199 / year")).toBeVisible();
 });

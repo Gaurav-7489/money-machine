@@ -4,7 +4,7 @@ import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AtSign, Bookmark, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
+import { AtSign, Bookmark, CalendarClock, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
 import { Photo } from "@/components/photo";
 import { nichePhoto } from "@/lib/photos";
 import { Avatar, TONES } from "@/components/art";
@@ -177,7 +177,7 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
         <Field label="City" optional>
           <input className={inputCls} value={form.city} onChange={set("city")} placeholder="e.g. Pune" maxLength={60} />
         </Field>
-        {form.country && <p className="text-[12px] text-muted">Amounts on your account are shown in {form.currency} ({sym}).</p>}
+        <p className="text-[12px] text-muted">All amounts on Money Machine are in US dollars ($).</p>
       </section>
 
       <section className="space-y-4 border-t border-line pt-4">
@@ -396,6 +396,14 @@ export default function Profile() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href="/subscription" className="group flex items-center gap-3 py-3.5">
+                  <CalendarClock className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />
+                  <span className="flex-1 text-[14px] text-muted">Subscription</span>
+                  <span className="text-[14px] font-medium">Plan & payments</span>
+                  <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
               <li>
                 <Link href="/friends" className="group flex items-center gap-3 py-3.5">
                   <Users className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />

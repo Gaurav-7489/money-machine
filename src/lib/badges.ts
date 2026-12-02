@@ -34,7 +34,7 @@ export const BADGES: BadgeDef[] = [
   { id: "affiliate_ace", role: "creator", name: "Affiliate Ace", description: "Get approved into 3 affiliate programs", icon: "sparkles" },
   { id: "money_tracker", role: "creator", name: "Money Tracker", description: "Keep 10 income records", icon: "chart" },
   { id: "growth_star", role: "creator", name: "Growth Star", description: "Earn more this month than last month", icon: "flame" },
-  { id: "top_creator", role: "creator", name: "Top Creator", description: "₹1,00,000 in verified earnings", icon: "trophy", requiresVerification: true },
+  { id: "top_creator", role: "creator", name: "Top Creator", description: "$10,000 in verified earnings", icon: "trophy", requiresVerification: true },
   // Business
   { id: "first_program", role: "business", name: "Program Launcher", description: "Launch your first affiliate program", icon: "rocket" },
   { id: "affiliate_builder", role: "business", name: "Affiliate Builder", description: "Approve 3 creators into your programs", icon: "users" },
@@ -88,7 +88,7 @@ export function evaluateBadges(ctx: BadgeContext, today = new Date()): BadgeProg
         return progress(b, prev > 0 && cur > prev ? 1 : 0, 1);
       }
       case "top_creator":
-        return progress(b, income.filter((r) => r.source === "verified").reduce((s, r) => s + r.amount, 0), 100_000);
+        return progress(b, income.filter((r) => r.source === "verified").reduce((s, r) => s + r.amount, 0), 10_000);
       case "first_program":
         return progress(b, count(myPrograms, (p) => p.status === "active"), 1);
       case "affiliate_builder":

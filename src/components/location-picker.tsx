@@ -27,7 +27,8 @@ export function LocationPicker({
 }) {
   const geo = useGeo();
   const regions = geo && value.country ? geo.regionsOf(value.country) : [];
-  const currencyOf = (name: string) => geo?.byName(name)?.currency ?? "";
+  // Every account uses US dollars, whatever its country.
+  const currencyOf = (_name: string) => "USD";
   return (
     <div className="grid grid-cols-2 gap-2">
       <Field label="Country" optional={optional}>

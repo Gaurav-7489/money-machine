@@ -53,6 +53,9 @@ export function budgetText(min?: number, max?: number, currency: string = DEFAUL
 }
 
 /** The fields of a deal: type, budget range, deliverables and a note. */
+/** Most of one deliverable a deal can ask for; people can type the number or use − / +. */
+const MAX_COUNT = 999;
+
 export function DealFields({ draft, onChange, errors, noteLabel = "Note / message", currency = DEFAULT_CURRENCY }: { draft: DealDraft; onChange: (d: DealDraft) => void; errors: Record<string, string>; noteLabel?: string; currency?: string }) {
   const sym = currencySymbol(currency);
   const set = <K extends keyof DealDraft>(k: K, v: DealDraft[K]) => onChange({ ...draft, [k]: v });
@@ -98,8 +101,20 @@ export function DealFields({ draft, onChange, errors, noteLabel = "Note / messag
                 <button type="button" onClick={() => set("deliverables", draft.deliverables.map((x, j) => (j === i ? { ...x, count: Math.max(0, x.count - 1) } : x)))} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={`Fewer ${d.type}`}>
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="w-6 text-center font-bold tabular-nums" aria-live="polite">{d.count}</span>
-                <button type="button" onClick={() => set("deliverables", draft.deliverables.map((x, j) => (j === i ? { ...x, count: Math.min(30, x.count + 1) } : x)))} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={`More ${d.type}`}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={d.count}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => {
+                    const n = Math.min(MAX_COUNT, Number(e.target.value.replace(/\D/g, "").slice(0, 3)) || 0);
+                    set("deliverables", draft.deliverables.map((x, j) => (j === i ? { ...x, count: n } : x)));
+                  }}
+                  aria-label={`Number of ${d.type}`}
+                  className="h-10 w-11 bg-transparent text-center text-[16px] font-bold tabular-nums outline-none focus:rounded-lg focus:ring-2 focus:ring-brand-400"
+                />
+                <button type="button" onClick={() => set("deliverables", draft.deliverables.map((x, j) => (j === i ? { ...x, count: Math.min(MAX_COUNT, x.count + 1) } : x)))} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-elevated" aria-label={`More ${d.type}`}>
                   <Plus className="h-4 w-4" />
                 </button>
               </div>

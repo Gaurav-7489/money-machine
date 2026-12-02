@@ -98,7 +98,7 @@ function EarnPicker({ value, onChange }: { value: string[]; onChange: (v: string
 
 export default function Onboarding() {
   const router = useRouter();
-  const { update } = useStore();
+  const { update, ready } = useStore();
   const [step, setStep] = useState(0);
   const [role, setRole] = useState<Role>("creator");
   // Arriving from the landing page: start on the side they chose and paid for.
@@ -106,6 +106,13 @@ export default function Onboarding() {
     const r = new URLSearchParams(window.location.search).get("role");
     if (r === "creator" || r === "business") setRole(r);
   }, []);
+  // Back from Stripe: remember the checkout so Profile → Subscription can find the plan.
+  // Waits for the store to load from this device so the save isn't overwritten.
+  useEffect(() => {
+    if (!ready) return;
+    const paid = new URLSearchParams(window.location.search).get("session_id");
+    if (paid && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(paid)) update((s) => ({ ...s, checkoutSessionId: paid }));
+  }, [ready, update]);
   const [displayName, setDisplayName] = useState("");
   const [handle, setHandle] = useState("");
   const [niches, setNiches] = useState<string[]>([]);

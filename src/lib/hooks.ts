@@ -7,7 +7,7 @@ import { summarize } from "./money";
 import { SAMPLE_PROGRAMS } from "./sample-data";
 import { useStore } from "./store";
 
-/** The signed-in account's currency (from its country); rupees until a country is chosen. */
+/** The signed-in account's currency : always US dollars. */
 export function useCurrency(): string {
   const { session } = useStore();
   return session?.currency ?? DEFAULT_CURRENCY;

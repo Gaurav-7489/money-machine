@@ -202,11 +202,21 @@ function ExploreInner() {
           })}
         </div>
 
-        <div className="mb-3 flex items-center gap-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setSelected(allSelected ? [] : handles)} disabled={!handles.length} className="press inline-flex h-10 items-center gap-2 rounded-full border border-line px-3.5 text-[13px] font-semibold hover:border-brand-300 disabled:opacity-40">
             {allSelected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
             {allSelected ? "Deselect all" : `Select all (${handles.length})`}
           </button>
+          {selected.length >= 2 && (
+            <>
+              <button type="button" onClick={() => setBulkOpen(true)} className="press animate-scale-in inline-flex h-10 items-center gap-1.5 rounded-full bg-signal px-4 text-[13px] font-bold text-on-signal">
+                <Send className="h-4 w-4" /> Bulk DM ({selected.length}){bulkDaysLeft > 0 ? ` · ${bulkDaysLeft}d` : ""}
+              </button>
+              <button type="button" onClick={() => { setMany("starredProfiles", selected, true); toast(`${selected.length} starred ⭐`); }} className="press animate-scale-in grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line hover:border-brand-300" aria-label="Star selected" title="Star selected">
+                <Star className="h-4 w-4" />
+              </button>
+            </>
+          )}
           {searching && (
             <button type="button" onClick={clearAll} className="press inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted hover:text-ink">
               <RotateCcw className="h-4 w-4" /> Clear search
@@ -242,21 +252,6 @@ function ExploreInner() {
           </button>
         )}
       </section>
-
-      {selected.length > 0 && (
-        <div className="animate-fade-up fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-xl items-center gap-2 rounded-full bg-primary p-1.5 pl-5 text-on-primary shadow-2xl md:bottom-6">
-          <span className="mr-auto text-sm font-bold">{selected.length} selected</span>
-          <button onClick={() => { setMany("starredProfiles", selected, true); toast(`${selected.length} starred ⭐`); }} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-canvas/10" aria-label="Star selected" title="Star selected">
-            <Star className="h-5 w-5" />
-          </button>
-          <button onClick={() => setSelected([])} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-canvas/10" aria-label="Clear selection" title="Clear selection">
-            <X className="h-5 w-5" />
-          </button>
-          <button onClick={() => setBulkOpen(true)} className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-signal px-4 text-sm font-bold text-on-signal">
-            <Send className="h-4 w-4" /> Bulk DM{bulkDaysLeft > 0 ? ` · ${bulkDaysLeft}d` : ""}
-          </button>
-        </div>
-      )}
 
       <BulkDm open={bulkOpen} onClose={() => setBulkOpen(false)} recipients={recipients} onSent={() => setSelected([])} />
     </div>

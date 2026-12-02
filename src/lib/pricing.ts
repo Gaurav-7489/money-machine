@@ -30,7 +30,7 @@ export const PRICE_LABEL: Record<PriceKind, string> = {
   views: "Price per 1,000 views",
 };
 
-/** Short unit shown after an amount, e.g. "₹5,000 /video". */
+/** Short unit shown after an amount, e.g. "$50 /video". */
 export const PRICE_UNIT: Record<PriceKind, string> = { video: "/video", sale: "/sale", views: "/1K views" };
 
 const ORDER: PriceKind[] = ["video", "sale", "views"];
@@ -47,7 +47,7 @@ export function priceKindOf(model: string): PriceKind | null {
 }
 
 
-/** "₹120 – ₹200 per sale" for an affiliate program (older programs saved a % commission). */
+/** "$2 – $5 per sale" for an affiliate program (older programs saved a % commission). */
 export function programPayText(p: { perSaleMin?: number; perSaleMax?: number; currency?: string; commissionPercent?: number }): string {
   const f = (v: number) => formatMoney(v, p.currency);
   if (p.perSaleMin !== undefined && p.perSaleMax !== undefined) return `${p.perSaleMin === p.perSaleMax ? f(p.perSaleMin) : `${f(p.perSaleMin)} – ${f(p.perSaleMax)}`} per sale`;

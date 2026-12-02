@@ -12,7 +12,7 @@ import { Avatar, VerifiedMark } from "./art";
 import { DealFields, budgetText, checkDeal, emptyDeal, type DealDraft } from "./deal-form";
 import { useFeedback } from "./feedback";
 import { Button, EmptyState, Field, SampleTag, Sheet, inputCls } from "./ui";
-import { NICHES, deliverablesText, earningLabel } from "@/lib/catalog";
+import { deliverablesText, earningLabel } from "@/lib/catalog";
 import { timeAgo, uid } from "@/lib/format";
 import { SAMPLE_OPPORTUNITIES, profileByHandle } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
@@ -24,11 +24,23 @@ export function useOpportunities() {
   return useMemo(() => [...opportunities, ...SAMPLE_OPPORTUNITIES].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [opportunities]);
 }
 
+/** "skincare, Makeup ,lifestyle" -> ["Skincare", "Makeup", "Lifestyle"] (no duplicates, at most 16). */
+function toNiches(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/[,\n]/)) {
+    const t = raw.trim().replace(/\s+/g, " ").slice(0, 40);
+    if (!t) continue;
+    const nice = t.charAt(0).toUpperCase() + t.slice(1);
+    if (!out.some((x) => x.toLowerCase() === nice.toLowerCase())) out.push(nice);
+  }
+  return out.slice(0, 16);
+}
+
 function PostOpportunity({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { session, update } = useStore();
   const { toast } = useFeedback();
   const [title, setTitle] = useState("");
-  const [niches, setNiches] = useState<string[]>(session?.lookingFor ?? []);
+  const [creatorTypes, setCreatorTypes] = useState((session?.lookingFor ?? []).join(", "));
   const [draft, setDraft] = useState<DealDraft>(emptyDeal());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [coverId, setCoverId] = useState<string | undefined>();
@@ -41,7 +53,7 @@ function PostOpportunity({ open, onClose }: { open: boolean; onClose: () => void
     if (title.trim().length < 4) errs.title = "Give it a short title (at least 4 characters).";
     setErrors(errs);
     if (Object.keys(errs).length || !r.offer || !session) return;
-    const opp: Opportunity = { id: uid("opp"), ownerHandle: session.handle, title: title.trim(), type: r.offer.type, niches, budgetMin: r.offer.budgetMin, budgetMax: r.offer.budgetMax, deliverables: r.offer.deliverables, details: r.offer.note, createdAt: new Date().toISOString(), currency, coverId };
+    const opp: Opportunity = { id: uid("opp"), ownerHandle: session.handle, title: title.trim(), type: r.offer.type, niches: toNiches(creatorTypes), budgetMin: r.offer.budgetMin, budgetMax: r.offer.budgetMax, deliverables: r.offer.deliverables, details: r.offer.note, createdAt: new Date().toISOString(), currency, coverId };
     update((s) => ({ ...s, opportunities: [opp, ...s.opportunities] }));
     toast("Opportunity posted! Creators can apply now 🚀");
     setTitle("");
@@ -56,19 +68,9 @@ function PostOpportunity({ open, onClose }: { open: boolean; onClose: () => void
         <Field label="Title" error={errors.title}>
           <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="e.g. Summer skincare launch" aria-invalid={!!errors.title} />
         </Field>
-        <div>
-          <p className="mb-1.5 text-[13px] font-medium">Creator types you want</p>
-          <div className="flex flex-wrap gap-1.5">
-            {NICHES.map((n) => {
-              const on = niches.includes(n);
-              return (
-                <button key={n} type="button" aria-pressed={on} onClick={() => setNiches((x) => (on ? x.filter((y) => y !== n) : [...x, n]))} className={`press h-9 rounded-full px-3 text-[13px] font-semibold ${on ? "bg-primary text-on-primary" : "border border-line hover:border-brand-300"}`}>
-                  {n}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <Field label="Creator types you want" optional hint="Type them in, separated by commas.">
+          <input className={inputCls} value={creatorTypes} onChange={(e) => setCreatorTypes(e.target.value)} maxLength={200} placeholder="e.g. Skincare, makeup, lifestyle" />
+        </Field>
         <DealFields draft={draft} onChange={setDraft} errors={errors} noteLabel="Details" currency={currency} />
         <ImageSlot label="Cover photo (optional)" id={coverId} onChange={setCoverId} />
         <div className="sticky bottom-0 -mx-5 grid grid-cols-2 gap-2 border-t border-line bg-surface px-5 py-3">

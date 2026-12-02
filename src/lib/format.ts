@@ -1,33 +1,35 @@
-/** The currency used when an account hasn't picked a country yet (Money Machine launched in India). */
-export const DEFAULT_CURRENCY = "INR";
+/** Every amount on Money Machine is in US dollars, whatever the account's country. */
+export const DEFAULT_CURRENCY = "USD";
 
 const formatters = new Map<string, Intl.NumberFormat>();
-function fmt(currency: string): Intl.NumberFormat {
+function fmt(_currency?: string): Intl.NumberFormat {
+  // All money is shown in dollars; older records saved with another code are shown as dollars too.
+  const currency = DEFAULT_CURRENCY;
   let f = formatters.get(currency);
   if (!f) {
     try {
-      f = new Intl.NumberFormat(currency === "INR" ? "en-IN" : undefined, { style: "currency", currency, maximumFractionDigits: 0 });
+      f = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 });
     } catch {
-      f = new Intl.NumberFormat("en-IN", { style: "currency", currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 });
+      f = new Intl.NumberFormat("en-US", { style: "currency", currency: DEFAULT_CURRENCY, maximumFractionDigits: 0 });
     }
     formatters.set(currency, f);
   }
   return f;
 }
 
-/** Whole-unit money in the given ISO 4217 currency, e.g. ₹2,500, $2,500, AED 2,500. Amounts are never converted. */
+/** Whole-dollar money, e.g. $2,500. */
 export function formatMoney(amount: number, currency: string = DEFAULT_CURRENCY): string {
   return fmt(currency).format(amount);
 }
 
-/** The symbol (or code) people recognise for a currency, e.g. ₹, $, £, AED. */
+/** The currency symbol: always $. */
 export function currencySymbol(currency: string = DEFAULT_CURRENCY): string {
   return fmt(currency).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
 }
 
-/** Kept for existing callers: rupees. */
+/** Kept for existing callers. */
 export function formatINR(amount: number): string {
-  return formatMoney(amount, "INR");
+  return formatMoney(amount);
 }
 
 export function formatCompact(n: number): string {
