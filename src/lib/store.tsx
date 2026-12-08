@@ -9,7 +9,7 @@
  * presented as verified.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AffiliateApplication, AffiliateProgram, Comment, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
+import type { Achievement, AffiliateApplication, AffiliateProgram, Comment, Contract, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
 
 interface StoreState {
   session: Session | null;
@@ -54,6 +54,14 @@ interface StoreState {
   clearedNotifications: string[];
   /** Stripe Checkout session id from paying on the landing page (finds the subscription) */
   checkoutSessionId: string | null;
+  /** conversations the user moved to another folder: thread id → folder id */
+  threadFolders: Record<string, string>;
+  /** creators: hide the "approx $ worth of offers" amount */
+  hideOfferWorth: boolean;
+  /** messages and screenshots saved from DMs */
+  contracts: Contract[];
+  /** top-3 leaderboard finishes (daily and monthly) */
+  achievements: Achievement[];
 }
 
 export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
@@ -86,6 +94,10 @@ const EMPTY: StoreState = {
   lastBulkDmAt: null,
   clearedNotifications: [],
   checkoutSessionId: null,
+  threadFolders: {},
+  hideOfferWorth: false,
+  contracts: [],
+  achievements: [],
 };
 
 const KEY = "mm.preview.v1";

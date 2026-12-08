@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CreditCard, Loader2, Sparkles } from "lucide-react";
+import { CalendarClock, Check, Copy, CreditCard, Gift, Loader2, Share2, Sparkles, UserPlus } from "lucide-react";
 import { useFeedback } from "@/components/feedback";
 import { Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { PLANS, yearlySaving, type Side } from "@/lib/plans";
 import { useStore } from "@/lib/store";
+import { formatMoney } from "@/lib/format";
+import { offerWorth, useThreads } from "@/lib/threads";
+import type { ReferralView } from "@/lib/referral";
 import type { SubscriptionView } from "@/app/api/subscription/route";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
@@ -26,6 +29,8 @@ export default function SubscriptionPage() {
   const { toast, confirm } = useFeedback();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [busy, setBusy] = useState<"" | "cancel" | "resume" | "yearly">("");
+  const { all } = useThreads();
+  const worth = offerWorth(all);
 
   const fetchSub = useCallback(async () => {
     if (!checkoutSessionId) return setLoad({ state: "none" });
@@ -46,10 +51,19 @@ export default function SubscriptionPage() {
     if (ready) void fetchSub();
   }, [ready, fetchSub]);
 
+  // From the "Get next month for free" notification: jump to the invite card once it's loaded.
+  useEffect(() => {
+    if (load.state === "ok" && window.location.hash === "#refer") document.getElementById("refer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [load.state]);
+
   async function act(action: "cancel" | "resume" | "yearly") {
     if (load.state !== "ok") return;
     const plan = PLANS[load.sub.side];
-    if (action === "cancel" && !(await confirm({ title: "Cancel your subscription?", body: load.sub.periodEnd ? `You keep full access until ${day(load.sub.periodEnd)}. After that you won't be charged again.` : "You won't be charged again.", confirmLabel: "Cancel subscription", danger: true }))) return;
+    if (action === "cancel") {
+      const access = load.sub.periodEnd ? `You keep full access until ${day(load.sub.periodEnd)}. After that you won't be charged again.` : "You won't be charged again.";
+      const offers = session?.role === "creator" && worth > 0 ? `You have ${formatMoney(worth)} worth of offers in your DMs. ` : "";
+      if (!(await confirm({ title: "Are you sure?", body: `${offers}${access}`, confirmLabel: "Cancel subscription", cancelLabel: "Keep my offers", danger: true }))) return;
+    }
     if (action === "yearly" && !(await confirm({ title: `Switch to 1 year for $${plan.yearly}?`, body: `$${plan.yearly} is charged today${load.sub.status === "active" ? ", with credit for the unused part of this month" : ""}. Then it renews once a year. You save $${yearlySaving(load.sub.side)} compared with paying monthly.`, confirmLabel: `Pay $${plan.yearly}` }))) return;
     setBusy(action);
     try {
@@ -77,8 +91,12 @@ export default function SubscriptionPage() {
           <div className="skeleton h-24 rounded-[var(--radius-card)]" />
         </div>
       ) : load.state === "ok" ? (
-        <Details sub={load.sub} busy={busy} onAct={act} />
+        <>
+          <Details sub={load.sub} busy={busy} onAct={act} />
+          {load.sub.referral && load.sub.status !== "canceled" && <Referral r={load.sub.referral} />}
+        </>
       ) : (
+        <div className="space-y-4">
         <div className="border-y border-line">
           <EmptyState
             icon={<CreditCard className="h-5 w-5" />}
@@ -92,6 +110,8 @@ export default function SubscriptionPage() {
             }
             action={load.state === "error" ? <Button variant="soft" onClick={() => void fetchSub()}>Try again</Button> : load.state === "none" ? <ButtonLink href={`/?as=${side}#join`}>See plans</ButtonLink> : undefined}
           />
+        </div>
+        <ReferralSteps />
         </div>
       )}
     </div>
@@ -159,5 +179,91 @@ function Details({ sub, busy, onAct }: { sub: SubscriptionView; busy: string; on
           </button>
         ))}
     </div>
+  );
+}
+
+/** How "next month free" works, in three steps. */
+function ReferralSteps({ done = 0 }: { done?: number }) {
+  const steps = ["Share your invite code with 2 friends", "They put it in at checkout and pay $1 to join", "Your next month is free, automatically"];
+  return (
+    <ol className="space-y-2">
+      {steps.map((t, i) => (
+        <li key={t} className="flex items-center gap-3 text-[14px]">
+          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${i < done ? "bg-brand-600 text-white" : "border border-line bg-surface"}`}>{i < done ? <Check className="h-4 w-4" /> : i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** "Get next month free": the member's code, share buttons and who has joined. */
+function Referral({ r }: { r: ReferralView }) {
+  const { toast } = useFeedback();
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/?ref=${r.code}`;
+  // Oldest first: people beyond the completed rounds count toward the next free month.
+  const oldest = [...r.joined].reverse();
+  const round = oldest.length - r.earned * r.needed;
+  const shown = r.pending && round === 0 ? oldest.slice(-r.needed) : oldest.slice(oldest.length - round);
+  const progress = shown.length;
+  const slots = Array.from({ length: r.needed }, (_, i) => shown[i] ?? null);
+  const text = `Join me on Money Machine 💸 Use my invite code ${r.code} at checkout: ${link}`;
+
+  async function copy(v: string, msg: string) {
+    try {
+      await navigator.clipboard.writeText(v);
+      toast(msg);
+    } catch {
+      toast("We couldn't copy. Please copy it by hand.", "error");
+    }
+  }
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Money Machine", text, url: link });
+      } catch {
+        /* closed */
+      }
+    } else void copy(text, "Invite copied. Paste it to your friends!");
+  }
+
+  return (
+    <section id="refer" className="mt-4 scroll-mt-24 overflow-hidden rounded-[var(--radius-card)] border border-brand-300 bg-surface shadow-[var(--shadow-card)]">
+      <div className="bg-gradient-to-br from-brand-600 to-brand-500 px-5 py-5 text-white dark:from-brand-800 dark:to-brand-700">
+        <p className="flex items-center gap-2 text-lg font-bold"><Gift className="h-5 w-5" /> Get next month for free</p>
+        <p className="mt-1 text-[14px] text-white/90">Invite {r.needed} friends. When they join with your code and pay $1, your next month is free.</p>
+      </div>
+      <div className="space-y-5 p-5">
+        {r.pending && (
+          <p className="rounded-2xl bg-brand-50 px-4 py-3 text-[14px] font-semibold text-brand-800 dark:bg-elevated dark:text-brand-300">🎉 You did it! Your next month is free. It's taken off your next payment automatically.</p>
+        )}
+        <div>
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-muted">Your invite code</p>
+          <div className="mt-1.5 flex items-center gap-2">
+            <p className="flex-1 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/60 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] dark:bg-elevated">{r.code}</p>
+            <button onClick={() => void copy(r.code, "Code copied")} className="press grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-line hover:bg-elevated" aria-label="Copy code"><Copy className="h-5 w-5" /></button>
+          </div>
+          <Button className="mt-3 w-full" onClick={() => void share()}><Share2 className="h-4 w-4" /> Share invite link</Button>
+        </div>
+
+        <div>
+          <p className="mb-2 flex items-baseline justify-between text-[14px]">
+            <span className="font-semibold">Friends joined</span>
+            <span className="font-bold tabular-nums">{progress} / {r.needed}</span>
+          </p>
+          <ul className="space-y-2">
+            {slots.map((p, i) => (
+              <li key={i} className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${p ? "border-brand-300 bg-brand-50/50 dark:bg-elevated" : "border-dashed border-line"}`}>
+                <span className={`grid h-9 w-9 place-items-center rounded-full ${p ? "bg-brand-600 text-white" : "bg-elevated text-muted"}`}>{p ? <Check className="h-5 w-5" /> : <UserPlus className="h-4 w-4" />}</span>
+                <span className="flex-1 text-[14px]">{p ? <><span className="font-semibold">{p.name}</span> <span className="text-muted">joined and paid · {day(p.at)}</span></> : <span className="text-muted">Waiting for friend {i + 1}…</span>}</span>
+              </li>
+            ))}
+          </ul>
+          {r.earned > 0 && <p className="mt-2 text-[12px] text-muted">{r.earned} free {r.earned === 1 ? "month" : "months"} earned so far. Invite 2 more for another.</p>}
+        </div>
+
+        <ReferralSteps done={progress >= r.needed ? 3 : progress > 0 ? 1 : 0} />
+      </div>
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isBilling, isSide, PLANS } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
+import { normalizeCode, ownerOf } from "@/lib/referral";
 
 export const runtime = "nodejs";
 
@@ -8,14 +9,14 @@ export const runtime = "nodejs";
  * Starts an embedded Stripe Checkout.
  *  - monthly: the first month for $1 today, then the monthly price.
  *  - yearly: the yearly price today, renewing every year.
- * Body: { side: "creator" | "business", billing?: "monthly" | "yearly" }. Prices
+ * Body: { side: "creator" | "business", billing?: "monthly" | "yearly", ref?: "<friend's code>" }. Prices
  * come from PLANS on the server; no amount is read from the request.
  */
 export async function POST(req: Request) {
   const s = stripe();
   if (!s) return NextResponse.json({ error: "Payments are not switched on yet." }, { status: 503 });
 
-  const body = (await req.json().catch(() => null)) as { side?: unknown; billing?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { side?: unknown; billing?: unknown; ref?: unknown } | null;
   if (!isSide(body?.side)) return NextResponse.json({ error: "Choose creator or business." }, { status: 400 });
   const side = body.side;
   const billing = isBilling(body.billing) ? body.billing : "monthly";
@@ -23,6 +24,15 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   const name = `Money Machine · ${plan.label}`;
   const return_url = `${origin}/onboarding?role=${side}&session_id={CHECKOUT_SESSION_ID}`;
+
+  // A friend's referral code: checked against a live member, then kept on the new subscription.
+  const ref = normalizeCode(body.ref);
+  let referredBy: Record<string, string> = {};
+  if (ref) {
+    const owner = await ownerOf(s, ref).catch(() => null);
+    if (!owner) return NextResponse.json({ error: "That invite code isn't valid. Check it, or leave it empty." }, { status: 400 });
+    referredBy = { referred_by: ref };
+  }
 
   try {
     const session =
@@ -33,8 +43,8 @@ export async function POST(req: Request) {
             line_items: [
               { quantity: 1, price_data: { currency: "usd", unit_amount: plan.yearly * 100, recurring: { interval: "year" }, product_data: { name, description: `$${plan.yearly} a year. Cancel anytime.` } } },
             ],
-            subscription_data: { metadata: { side, billing } },
-            metadata: { side, billing },
+            subscription_data: { metadata: { side, billing, ...referredBy } },
+            metadata: { side, billing, ...referredBy },
             custom_text: { submit: { message: `$${plan.yearly} today for 1 year. Renews every year; cancel anytime.` } },
             return_url,
           })
@@ -46,8 +56,8 @@ export async function POST(req: Request) {
               { quantity: 1, price_data: { currency: "usd", unit_amount: plan.firstMonth * 100, product_data: { name: "Money Machine · first month" } } },
             ],
             // The one-time $1 line above is charged today; the monthly price starts after the first month.
-            subscription_data: { trial_period_days: 30, metadata: { side, billing } },
-            metadata: { side, billing },
+            subscription_data: { trial_period_days: 30, metadata: { side, billing, ...referredBy } },
+            metadata: { side, billing, ...referredBy },
             custom_text: { submit: { message: `$${plan.firstMonth} today, then $${plan.monthly}/month. Cancel anytime.` } },
             return_url,
           });

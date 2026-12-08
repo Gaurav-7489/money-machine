@@ -9,11 +9,11 @@ import { SAMPLE_THREADS, SEARCHABLE_PROFILES, profileByHandle, type Profile } fr
 import { useStore } from "./store";
 import type { DealOffer, Session } from "./types";
 
-/** Top tabs in Messages. */
+/** Views in the Messages ☰ menu ("all" = the folders). */
 export type Box = "all" | "sent" | "friends" | "starred" | "trash";
 
 export const BOXES: { id: Box; label: string; empty: { title: string; body: string } }[] = [
-  { id: "all", label: "All", empty: { title: "No messages here yet", body: "Find someone in Search and tap DM." } },
+  { id: "all", label: "Folders", empty: { title: "No messages here yet", body: "Find someone in Search and tap DM." } },
   { id: "sent", label: "Sent", empty: { title: "Nothing sent yet", body: "Conversations where you've replied show up here." } },
   { id: "friends", label: "Friends", empty: { title: "No chats with friends yet", body: "Add friends from Search or their profile, then message them." } },
   { id: "starred", label: "Starred", empty: { title: "No starred conversations", body: "Tap the star inside a conversation to keep it here." } },
@@ -63,13 +63,16 @@ export const MM_THREAD_ID = "t_mm";
 /** URL-safe folder ids: "deal:affiliate" ⇄ "deal-affiliate". */
 export const folderSlug = (id: string) => id.replace(":", "-");
 export const folderIdFromSlug = (slug: string) => decodeURIComponent(slug).replace(/^deal-/, "deal:");
-export const folderHref = (id: string) => `/inbox/f/${folderSlug(id)}`;
+/** Folders open as a tab of the Messages page. */
+export const folderHref = (id: string) => `/inbox?f=${folderSlug(id)}`;
 
-/** The folders a user sees, in order. Creators get one folder per means of earning they chose. */
+/** The folders a user sees, in order: General, Money Machine, then one per means of earning chosen at setup. */
 export function foldersFor(session: Session | null, extraDealTypes: string[] = []): FolderDef[] {
-  const out: FolderDef[] = [{ id: "mm", label: "Money Machine", kind: "mm" }];
+  const out: FolderDef[] = [
+    { id: "general", label: "General", kind: "general" },
+    { id: "mm", label: "Money Machine", kind: "mm" },
+  ];
   if (session?.role === "creator") out.push({ id: "owner", label: OWNER_NAME, kind: "owner" });
-  out.push({ id: "general", label: "General", kind: "general" });
   const chosen = session?.role === "creator" ? session.earningModels ?? [] : [];
   const types = [...chosen, ...extraDealTypes.filter((t) => !chosen.includes(t))];
   for (const id of EARNING_MODELS.map((m) => m.id).filter((m) => types.includes(m))) out.push({ id: `deal:${id}`, label: earningShort(id), kind: "deal", dealType: id });
@@ -82,8 +85,28 @@ function matchesFor(session: Session, posts: Record<string, string[]>): string[]
     .map((r) => r.profile.handle);
 }
 
+/** Where a conversation can be moved to by hand: General and the deal folders. */
+export const movableFolder = (f: FolderDef) => f.kind === "general" || f.kind === "deal";
+
+/** What the offer in a message is worth: the top of its budget (or the only amount given). */
+export function dealWorth(deal: DealOffer | undefined): number {
+  if (!deal) return 0;
+  return Math.max(0, deal.budgetMax ?? deal.budgetMin ?? 0);
+}
+
+/** Offer worth of a conversation: counted only from the first message they sent you. */
+export function firstOfferWorth(t: ThreadView): number {
+  const first = t.messages.find((m) => !m.fromMe);
+  return dealWorth(first?.deal);
+}
+
+/** Approximate dollars of offers received across conversations (trash excluded). */
+export function offerWorth(list: ThreadView[]): number {
+  return list.filter((t) => !t.trashed).reduce((sum, t) => sum + firstOfferWorth(t), 0);
+}
+
 export function useThreads() {
-  const { session, threads, messages, readThreads, starredThreads, trashedThreads, deletedThreads, following, lastBulkDmAt, update } = useStore();
+  const { session, threads, messages, readThreads, starredThreads, trashedThreads, deletedThreads, following, lastBulkDmAt, threadFolders, update } = useStore();
   const posts = usePostIndex();
 
   const all = useMemo<ThreadView[]>(() => {
@@ -138,7 +161,7 @@ export function useThreads() {
         const mine: ViewMessage[] = messages.filter((m) => m.threadId === t.id).map((m) => ({ id: m.id, fromMe: true, body: m.body, gif: m.gif, deal: m.deal, imageId: m.imageId, at: m.createdAt }));
         const msgs = [...t.inbound, ...mine].sort((a, b) => a.at.localeCompare(b.at));
         const last = msgs[msgs.length - 1];
-        const folder =
+        const auto =
           profile.system === "admin"
             ? "mm"
             : profile.system === "owner"
@@ -146,6 +169,9 @@ export function useThreads() {
               : t.dealType && (chosen === null || chosen.includes(t.dealType))
                 ? `deal:${t.dealType}`
                 : "general";
+        // A conversation the user moved by hand stays where they put it (system folders can't be changed).
+        const moved = threadFolders[t.id];
+        const folder = !profile.system && moved && (moved === "general" || moved.startsWith("deal:")) ? moved : auto;
         const preview = last ? `${last.fromMe ? "You: " : ""}${last.deal && !last.body ? `${earningShort(last.deal.type)} offer` : last.gif && !last.body ? "GIF" : last.imageId && !last.body ? "Photo" : last.body}` : "No messages yet. Say hello!";
         return [
           {
@@ -167,7 +193,7 @@ export function useThreads() {
         ];
       })
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at.localeCompare(a.at));
-  }, [session, posts, threads, messages, readThreads, starredThreads, trashedThreads, deletedThreads, following]);
+  }, [session, posts, threads, messages, readThreads, starredThreads, trashedThreads, deletedThreads, following, threadFolders]);
 
   const select = useCallback(
     (box: Box, folder: string | null) =>
@@ -185,8 +211,15 @@ export function useThreads() {
 
   const folders = useMemo(() => {
     const extra = [...new Set(all.map((t) => t.dealType).filter(Boolean) as string[])];
-    return foldersFor(session, session?.role === "business" ? extra : []);
-  }, [all, session]);
+    const movedTo = Object.values(threadFolders).filter((f) => f.startsWith("deal:")).map((f) => f.slice(5));
+    return foldersFor(session, session?.role === "business" ? [...extra, ...movedTo] : []);
+  }, [all, session, threadFolders]);
+
+  /** Move a conversation to another folder ("general" or "deal:<type>"). */
+  const moveThread = useCallback(
+    (threadId: string, folderId: string) => update((s) => ({ ...s, threadFolders: { ...s.threadFolders, [threadId]: folderId } })),
+    [update],
+  );
 
   /** Open (or create) the conversation with a profile and return its id. */
   const startThread = useCallback(
@@ -247,7 +280,7 @@ export function useThreads() {
 
   const unreadCount = all.filter((t) => t.unread && !t.trashed).length;
 
-  return { all, select, folders, startThread, send, sendBulk, unreadCount, bulkDaysLeft: bulkCooldownLeft(lastBulkDmAt) };
+  return { all, select, folders, startThread, send, sendBulk, moveThread, unreadCount, bulkDaysLeft: bulkCooldownLeft(lastBulkDmAt) };
 }
 
 /** Whole days left before another bulk DM is allowed (0 = allowed now). */

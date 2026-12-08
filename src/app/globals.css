@@ -436,3 +436,10 @@ dialog.menu-overlay[open] .menu-item { animation: fade-up 0.6s var(--ease-out-ex
   40% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-26px); }
 }
+
+/* Leaderboard winner pop-up */
+@keyframes confetti-fall { from { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; } to { transform: translate3d(var(--dx, 0), 520px, 0) rotate(720deg); opacity: 0; } }
+.confetti-piece { position: absolute; top: 0; width: 8px; height: 14px; border-radius: 2px; animation: confetti-fall 2.8s cubic-bezier(.2,.6,.4,1) both; }
+@keyframes medal-in { 0% { transform: scale(0.2) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+.medal-in { animation: medal-in 0.9s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)) both; }
+@media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } .medal-in { animation: none; } }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, CheckCheck, CheckCircle2, Sparkles, Star, X } from "lucide-react";
+import { Bell, CheckCheck, CheckCircle2, Gift, Sparkles, Star, X } from "lucide-react";
 import { useFeedback } from "@/components/feedback";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { useBadges, usePrograms } from "@/lib/hooks";
@@ -17,6 +17,7 @@ export default function Notifications() {
   // Messages are not repeated here: they already show in DMs. Notifications are for
   // reactions to your posts, new followers and news from Money Machine itself.
   const all = [
+    ...(session ? [{ key: "mm:referral", icon: <Gift className="h-4 w-4" />, text: "🎁 Get next month for free! Invite 2 friends with your code. When they join, your next month costs $0.", when: timeAgo(session.createdAt), href: "/subscription#refer" }] : []),
     ...(session ? [{ key: "mm:welcome", icon: <Sparkles className="h-4 w-4" />, text: "Welcome to Money Machine! Finish your profile so the right people find you.", when: timeAgo(session.createdAt), href: "/profile" }] : []),
     ...badges.map((b) => ({ key: `badge:${b.badge.id}`, icon: <Star className="h-4 w-4" />, text: `You earned the ${b.badge.name} badge`, when: "", href: "/badges" })),
     ...(session?.role === "creator"

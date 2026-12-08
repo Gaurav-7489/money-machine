@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { ArchiveRestore, Ban, Check, CheckCheck, Copy, Handshake, ImagePlus, Link2, Loader2, Menu, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
+import { ArchiveRestore, Ban, Check, CheckCheck, Copy, FileSignature, FolderInput, Handshake, ImagePlus, Link2, Loader2, Menu, MessageCircleOff, Pin, SendHorizontal, Star, Sticker, Trash2, X } from "lucide-react";
 import { MediaImage, storePhoto } from "@/components/image-slot";
 import { deleteMedia } from "@/lib/media";
 import { Avatar, VerifiedMark } from "@/components/art";
@@ -12,11 +12,11 @@ import { GifPicker, GifView } from "@/components/feed/gifs";
 import { useFeedback } from "@/components/feedback";
 import { Button, ButtonLink, EmptyState, PageHeader, SampleTag, Sheet } from "@/components/ui";
 import { earningShort } from "@/lib/catalog";
-import { timeAgo } from "@/lib/format";
+import { timeAgo, uid } from "@/lib/format";
 import { profileByHandle } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
 import { SITE } from "@/lib/site";
-import { folderHref, useThreads, type ViewMessage } from "@/lib/threads";
+import { folderHref, movableFolder, useThreads, type ViewMessage } from "@/lib/threads";
 import type { DealOffer } from "@/lib/types";
 
 const MAX = 2000;
@@ -59,19 +59,61 @@ function MatchesCard({ handles }: { handles: string[] }) {
   );
 }
 
-function Bubble({ m, name, tone, square, onReply }: { m: ViewMessage; name: string; tone: Parameters<typeof Avatar>[0]["tone"]; square: boolean; onReply: (kind: "accept" | "counter" | "decline", deal: DealOffer) => void }) {
+/** Press and hold (or right-click) a message to open its options. */
+function useLongPress(onHold: () => void, ms = 480) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    start.current = null;
+  };
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      // Buttons and links inside the bubble keep their own tap.
+      if ((e.target as HTMLElement).closest("button, a")) return;
+      start.current = { x: e.clientX, y: e.clientY };
+      timer.current = setTimeout(() => {
+        clear();
+        navigator.vibrate?.(15);
+        onHold();
+      }, ms);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) clear();
+    },
+    onPointerUp: clear,
+    onPointerCancel: clear,
+    onPointerLeave: clear,
+    onContextMenu: (e: React.MouseEvent) => {
+      if ((e.target as HTMLElement).closest("button, a")) return;
+      e.preventDefault();
+      clear();
+      onHold();
+    },
+  };
+}
+
+const SavedMark = () => (
+  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300"><FileSignature className="h-3 w-3" /> In contracts</span>
+);
+
+function Bubble({ m, name, tone, square, saved, onHold, onReply }: { m: ViewMessage; name: string; tone: Parameters<typeof Avatar>[0]["tone"]; square: boolean; saved: boolean; onHold: () => void; onReply: (kind: "accept" | "counter" | "decline", deal: DealOffer) => void }) {
+  const press = useLongPress(onHold);
+  const holdCls = "select-none [-webkit-touch-callout:none]";
   if (m.fromMe)
     return (
-      <div className="animate-fade-up flex flex-col items-end">
+      <div {...press} className={`animate-fade-up flex flex-col items-end ${holdCls}`}>
         {m.deal && <div className="mb-1 w-[85%] max-w-sm"><DealSummary deal={{ ...m.deal, note: "" }} compact /></div>}
         {m.gif && <div className="mb-1"><GifView id={m.gif} size="md" /></div>}
         {m.imageId && <MediaImage id={m.imageId} alt="Photo you sent" className="mb-1 max-h-80 w-auto max-w-[80%] rounded-[14px]" fallback={<span className="mb-1 rounded-[14px] border border-line px-3 py-2 text-[13px] text-muted">Photo saved on another device</span>} />}
         {m.body && <p className="bg-aurora max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] rounded-br-[6px] px-4 py-2.5 text-[15px] text-on-accent">{m.body}</p>}
-        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted"><CheckCheck className="h-3.5 w-3.5 text-gain" /> Sent · {timeAgo(m.at)}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">{saved && <><SavedMark /> ·</>}<CheckCheck className="h-3.5 w-3.5 text-gain" /> Sent · {timeAgo(m.at)}</span>
       </div>
     );
   return (
-    <div className="flex items-end gap-2">
+    <div {...press} className={`flex items-end gap-2 ${holdCls}`}>
       <Avatar name={name} tone={tone} size="xs" square={square} />
       <div className="max-w-[85%]">
         {m.body && <p className="whitespace-pre-wrap break-words rounded-[18px] rounded-bl-[6px] border border-line bg-surface px-4 py-2.5 text-[15px]">{m.body}</p>}
@@ -86,7 +128,7 @@ function Bubble({ m, name, tone, square, onReply }: { m: ViewMessage; name: stri
             </div>
           </div>
         )}
-        <span className="mt-0.5 block text-[11px] text-muted">{timeAgo(m.at)}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">{timeAgo(m.at)}{saved && <> · <SavedMark /></>}</span>
       </div>
     </div>
   );
@@ -94,9 +136,11 @@ function Bubble({ m, name, tone, square, onReply }: { m: ViewMessage; name: stri
 
 export default function Thread({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { all, send, folders } = useThreads();
+  const { all, send, folders, moveThread } = useThreads();
   const thread = all.find((t) => t.id === id);
-  const { update, readThreads, toggle, session, blockedProfiles, programs } = useStore();
+  const { update, readThreads, toggle, session, blockedProfiles, programs, contracts } = useStore();
+  const [held, setHeld] = useState<ViewMessage | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [linkOpen, setLinkOpen] = useState(false);
@@ -273,6 +317,41 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
     }
   }
 
+  const savedIds = new Set(contracts.filter((c) => c.threadId === id).map((c) => c.messageId));
+
+  function saveContract(m: ViewMessage) {
+    setHeld(null);
+    if (savedIds.has(m.id)) {
+      update((s) => ({ ...s, contracts: s.contracts.filter((c) => !(c.threadId === id && c.messageId === m.id)) }));
+      toast("Removed from Contracts", "info");
+      return;
+    }
+    update((s) => ({
+      ...s,
+      contracts: [
+        { id: uid("ct"), threadId: id, messageId: m.id, withName: p.name, withHandle: p.handle, fromMe: m.fromMe, body: m.body, imageId: m.imageId, deal: m.deal, messageAt: m.at, savedAt: new Date().toISOString() },
+        ...s.contracts,
+      ],
+    }));
+    toast("Saved to Contracts 📄");
+  }
+
+  async function copyText(m: ViewMessage) {
+    setHeld(null);
+    try {
+      await navigator.clipboard.writeText(m.body);
+      toast("Copied");
+    } catch {
+      toast("We couldn't copy that message.", "error");
+    }
+  }
+
+  function moveTo(folderId: string) {
+    moveThread(id, folderId);
+    setMoveOpen(false);
+    toast(`Moved to ${folders.find((f) => f.id === folderId)?.label ?? "folder"}`);
+  }
+
   function star() {
     setMenuOpen(false);
     toggle("starredThreads", id);
@@ -296,6 +375,11 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
                   <button role="menuitem" onClick={star} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas">
                     <Star className={`h-4 w-4 ${thread.starred ? "fill-signal text-signal" : ""}`} /> {thread.starred ? "Remove star" : "Star"}
                   </button>
+                  {!p.system && (
+                    <button role="menuitem" onClick={() => { setMenuOpen(false); setMoveOpen(true); }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas">
+                      <FolderInput className="h-4 w-4" /> Move to folder
+                    </button>
+                  )}
                   {!thread.pinned && (
                     <button role="menuitem" onClick={trash} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-medium hover:bg-canvas">
                       {thread.trashed ? <><ArchiveRestore className="h-4 w-4" /> Restore from Trash</> : <><Trash2 className="h-4 w-4" /> Delete</>}
@@ -329,7 +413,7 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
           </span>
         </Link>
         <div className="flex-1 space-y-3" aria-live="polite">
-          {thread.messages.map((m) => <Bubble key={m.id} m={m} name={p.name} tone={p.tone} square={p.kind === "business"} onReply={reply} />)}
+          {thread.messages.map((m) => <Bubble key={m.id} m={m} name={p.name} tone={p.tone} square={p.kind === "business"} saved={savedIds.has(m.id)} onHold={() => setHeld(m)} onReply={reply} />)}
         </div>
         <div className="md:hidden" style={{ height: composerH }} aria-hidden="true" />
         <div ref={endRef} />
@@ -409,6 +493,40 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
         )}
       </div>
 
+      <Sheet open={!!held} onClose={() => setHeld(null)} title="Message">
+        {held && (
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-line bg-canvas p-3 text-[14px]">
+              <p className="mb-1 text-[12px] text-muted">{held.fromMe ? "You" : p.name} · {new Date(held.at).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p>
+              {held.imageId && <MediaImage id={held.imageId} alt="Photo in this message" className="mb-2 max-h-40 w-auto rounded-xl" />}
+              {held.deal && <div className="mb-2"><DealSummary deal={held.deal} compact /></div>}
+              {held.body && <p className="line-clamp-4 whitespace-pre-wrap">{held.body}</p>}
+            </div>
+            <Button className="w-full" variant={savedIds.has(held.id) ? "secondary" : "primary"} onClick={() => saveContract(held)}>
+              <FileSignature className="h-4 w-4" /> {savedIds.has(held.id) ? "Remove from contracts" : "Save to contracts"}
+            </Button>
+            {held.body && (
+              <Button className="w-full" variant="secondary" onClick={() => void copyText(held)}>
+                <Copy className="h-4 w-4" /> Copy text
+              </Button>
+            )}
+            <p className="text-center text-[12px] text-muted">Saved contracts are in Profile → Contracts, with the date and {p.name}&apos;s name.</p>
+          </div>
+        )}
+      </Sheet>
+      <Sheet open={moveOpen} onClose={() => setMoveOpen(false)} title="Move to folder">
+        <ul className="space-y-2">
+          {folders.filter(movableFolder).map((f) => (
+            <li key={f.id}>
+              <button onClick={() => moveTo(f.id)} disabled={f.id === thread.folder} className="press flex h-12 w-full items-center gap-3 rounded-xl border border-line px-4 text-left text-[15px] font-semibold hover:bg-elevated disabled:border-brand-400 disabled:bg-brand-50 disabled:text-brand-700 dark:disabled:bg-elevated">
+                <span className="flex-1">{f.label}</span>
+                {f.id === thread.folder && <span className="text-[12px] font-medium">Here now</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[12px] text-muted">New offers go to the folder for their type automatically. You can always move a conversation.</p>
+      </Sheet>
       <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={setGif} />
       <Sheet open={linkOpen} onClose={() => setLinkOpen(false)} title={`Affiliate link for ${p.name}`}>
         {myPrograms.length === 0 ? (

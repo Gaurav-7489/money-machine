@@ -1,4 +1,4 @@
-import { Archive, Bell, Bookmark, Compass, Home, Link2, MessageCircle, Rocket, Search, Star, TrendingUp, User, Users, Wallet } from "lucide-react";
+import { Archive, Bell, FileSignature, Compass, Home, Link2, MessageCircle, Rocket, Search, Star, TrendingUp, User, Users, Wallet } from "lucide-react";
 import type { Role } from "@/lib/types";
 
 type Item = { href: string; label: string; icon: typeof Home };
@@ -19,7 +19,7 @@ export const PRIMARY_NAV = primaryNav("creator");
 /** People & saved things. */
 export const SOCIAL_NAV: Item[] = [
   { href: "/friends", label: "Friends", icon: Users },
-  { href: "/saved", label: "Saved", icon: Bookmark },
+  { href: "/contracts", label: "Contracts", icon: FileSignature },
   { href: "/notifications", label: "Notifications", icon: Bell },
 ];
 

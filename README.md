@@ -48,3 +48,16 @@ docs/PLAN.md    technical plan
 Money Machine is an installable PWA. On Android and desktop Chrome, use the **Install**
 prompt. On iPhone, open the site in Safari and tap **Share → Add to Home Screen**.
 Instructions are also under Profile → Settings.
+
+## Leaderboard and "next month free" setup
+
+- **Leaderboard (Top 10).** Boards are shared through Upstash Redis
+  (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, or Vercel KV's `KV_REST_API_*`).
+  Without it each server instance keeps its own board. Only paying members (a completed
+  Stripe Checkout) appear. Tracking starts 1 Feb 2027; days and months close at midnight
+  UAE time (`CUTOFF_HOUR_UAE` in `src/lib/leaderboard.ts`).
+- **Referrals.** Codes, joins and free months are stored in Stripe subscription metadata
+  and found with Stripe Search. The free month is a one-time coupon worth one monthly
+  price, created automatically. The Stripe webhook (`/api/stripe/webhook`, event
+  `checkout.session.completed`) counts a join right away; the member's Subscription page
+  also re-checks when it opens.

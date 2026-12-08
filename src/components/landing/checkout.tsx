@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Gift, Loader2, Lock } from "lucide-react";
 import type { Stripe } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
@@ -14,12 +14,21 @@ export function Checkout({ side }: { side: Side }) {
   const [billing, setBilling] = useState<Billing>("monthly");
   const [state, setState] = useState<{ status: "idle" | "loading" } | { status: "ready"; secret: string; stripe: Promise<Stripe | null> } | { status: "error"; message: string }>({ status: "idle" });
   const yearly = billing === "yearly";
+  const [ref, setRef] = useState("");
+
+  // An invite link (/?ref=CODE) fills in the friend's code, and it's remembered on this device.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("ref");
+    const code = (fromUrl ?? window.localStorage.getItem("mm.ref") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    if (fromUrl && code) window.localStorage.setItem("mm.ref", code);
+    if (code) setRef(code);
+  }, []);
 
   async function start() {
     setState({ status: "loading" });
     try {
       const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-      const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ side, billing }) });
+      const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ side, billing, ref: ref || undefined }) });
       const data = (await res.json().catch(() => ({}))) as { clientSecret?: string; error?: string };
       if (!res.ok || !data.clientSecret || !key) {
         setState({ status: "error", message: res.status === 503 || !key ? "Payments aren't switched on yet. Please check back very soon." : data.error ?? "We couldn't start checkout. Please try again." });
@@ -84,6 +93,24 @@ export function Checkout({ side }: { side: Side }) {
           </EmbeddedCheckoutProvider>
         ) : (
           <>
+            <label className="mb-3 block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium"><Gift className="h-3.5 w-3.5 text-brand-600" /> Invite code from a friend <span className="font-normal text-muted">(optional)</span></span>
+              <input
+                value={ref}
+                onChange={(e) => {
+                  const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+                  setRef(v);
+                  if (v) window.localStorage.setItem("mm.ref", v);
+                  else window.localStorage.removeItem("mm.ref");
+                  if (state.status === "error") setState({ status: "idle" });
+                }}
+                placeholder="e.g. K7M2QXP"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-[15px] tracking-widest outline-none focus:border-brand-400"
+              />
+            </label>
             <Button size="lg" className="w-full" onClick={start} disabled={state.status === "loading"}>
               {state.status === "loading" ? <><Loader2 className="h-4 w-4 animate-spin" /> Opening checkout…</> : yearly ? <>Get 1 year for ${plan.yearly}</> : <>Start for ${plan.firstMonth}</>}
             </Button>

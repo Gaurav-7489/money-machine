@@ -211,3 +211,40 @@ export interface Message {
   imageId?: string;
   createdAt: string;
 }
+
+/** A message or screenshot from a DM, saved to Profile → Contracts. */
+export interface Contract {
+  id: string;
+  threadId: string;
+  messageId: string;
+  /** the other party in the conversation */
+  withName: string;
+  withHandle: string;
+  /** who wrote the saved message */
+  fromMe: boolean;
+  body: string;
+  imageId?: string;
+  deal?: DealOffer;
+  /** when the message was sent */
+  messageAt: string;
+  savedAt: string;
+}
+
+export type LeaderboardPeriod = "daily" | "monthly";
+
+/** A top-3 finish on a finalized leaderboard. */
+export interface Achievement {
+  /** `${role}:${period}:${key}`, unique per finish */
+  id: string;
+  role: Role;
+  period: LeaderboardPeriod;
+  /** period key, e.g. 2027-02-14 (daily) or 2027-02 (monthly) */
+  key: string;
+  /** 1, 2 or 3 */
+  rank: number;
+  /** creators: dollars earned in the period; businesses: sales growth in percent */
+  value: number;
+  /** true once the congratulations pop-up was shown */
+  seen: boolean;
+  at: string;
+}

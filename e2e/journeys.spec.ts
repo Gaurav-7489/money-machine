@@ -109,38 +109,73 @@ test("opportunities can be searched", async ({ page }) => {
   await expect(page.getByRole("article", { name: "Winter shred campaign" })).toHaveCount(0);
 });
 
-test("creator DMs: Money Machine, founder and deal folders", async ({ page }) => {
+test("creator DMs: folder tabs, ☰ menu, offer worth, move and contracts", async ({ page }) => {
   await onboard(page);
   await page.goto("/inbox");
-  const folders = page.getByRole("region", { name: "Folders" });
-  await expect(folders.getByRole("link", { name: /Money Machine/ })).toBeVisible();
-  await expect(folders.getByRole("link", { name: /Zenath Sath/ })).toBeVisible();
-  // Folders open: the conversations live inside them.
-  await folders.getByRole("link", { name: /Brand deals/ }).click();
-  await expect(page).toHaveURL(/\/inbox\/f\/deal-brand_deal$/);
-  await expect(page.getByRole("heading", { name: "Brand deals" })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Folders" });
+  await expect(tabs.getByRole("tab")).toHaveText([/^General/, /^Money Machine/, /^Zenath Sath/, /^Affiliate/, /^Brand deals/]);
+  await expect(tabs.getByRole("tab", { name: /General/ })).toHaveAttribute("aria-selected", "true");
+
+  // Offers land in their folder; the first DM's offer is counted.
+  await tabs.getByRole("tab", { name: /Brand deals/ }).click();
+  await expect(page).toHaveURL(/\/inbox\?f=deal-brand_deal$/);
   await expect(page.getByRole("link", { name: /FitLife/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Glow Habit/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Folders" }).click();
-  await page.getByRole("region", { name: "Folders" }).getByRole("link", { name: /Affiliate/ }).click();
+  await expect(page.getByText("$250", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hide the amount" }).click();
+  await expect(page.getByText("$250", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show the amount" }).click();
+  await tabs.getByRole("tab", { name: /Affiliate/ }).click();
   await expect(page.getByRole("link", { name: /Glow Habit/ })).toBeVisible();
+
+  // Move FitLife to General.
+  await page.goto("/inbox/t_fit");
+  await page.getByRole("button", { name: "Conversation options" }).click();
+  await page.getByRole("menuitem", { name: "Move to folder" }).click();
+  await page.getByRole("button", { name: /^General/ }).click();
+  await page.goto("/inbox");
+  await expect(page.getByRole("link", { name: /FitLife/ })).toBeVisible();
+
+  // Hold a message → Save to contracts.
+  await page.goto("/inbox/t_fit");
+  await page.getByText("Would you be open to a 3-post package?").click({ button: "right" });
+  await page.getByRole("button", { name: "Save to contracts" }).click();
+  await page.goto("/contracts");
+  await expect(page.getByText("Would you be open to a 3-post package?")).toBeVisible();
+  await expect(page.getByText("FitLife").first()).toBeVisible();
 
   await page.goto("/inbox/t_fit");
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText(/I'm in!/)).toBeVisible();
   await page.getByRole("button", { name: "Conversation options" }).click();
   await page.getByRole("menuitem", { name: "Star" }).click();
-  await page.goto("/inbox?box=starred");
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: /More: Sent/ }).click();
+  await page.getByRole("menuitemradio", { name: /Starred/ }).click();
   await expect(page.getByRole("link", { name: /FitLife/ })).toBeVisible();
   await page.goto("/inbox?box=sent");
   await expect(page.getByRole("link", { name: /FitLife/ })).toBeVisible();
 });
 
-test("business DMs have no founder folder", async ({ page }) => {
+test("business DMs have no founder folder and no offer worth", async ({ page }) => {
   await onboard(page, "Business");
   await page.goto("/inbox");
-  await expect(page.getByRole("region", { name: "Folders" }).getByRole("link", { name: /Money Machine/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Folders" }).getByRole("link", { name: /Zenath Sath/ })).toHaveCount(0);
+  const tabs = page.getByRole("tablist", { name: "Folders" });
+  await expect(tabs.getByRole("tab", { name: /Money Machine/ })).toBeVisible();
+  await expect(tabs.getByRole("tab", { name: /Zenath Sath/ })).toHaveCount(0);
+  await expect(page.getByText(/worth of offers/)).toHaveCount(0);
+});
+
+test("top banner only on the feed, with the Top 10 slide-down", async ({ page, isMobile }) => {
+  await onboard(page);
+  if (isMobile) {
+    await page.getByRole("button", { name: "Open the Top 10 leaderboard" }).click();
+    await expect(page.getByRole("dialog", { name: "Leaderboard" })).toBeVisible();
+    await page.getByRole("button", { name: "Close leaderboard" }).click();
+    await page.goto("/explore");
+    await expect(page.getByRole("button", { name: "Open the Top 10 leaderboard" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+  }
 });
 
 /** Stands in for /api/gifs and GIPHY's CDN so the test needs no API key. */
@@ -251,7 +286,7 @@ test("no horizontal overflow or console errors on main pages", async ({ page }) 
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await onboard(page);
-  for (const path of ["/home", "/explore", "/explore?niche=Makeup&city=Mumbai", "/inbox", "/inbox/t_glow", "/inbox/t_mm", "/profile", "/friends", "/saved", "/notifications", "/u/glowhabit", "/money", "/affiliates", "/badges", "/create"]) {
+  for (const path of ["/home", "/explore", "/explore?niche=Makeup&city=Mumbai", "/inbox", "/inbox/t_glow", "/inbox/t_mm", "/profile", "/friends", "/saved", "/contracts", "/subscription", "/notifications", "/u/glowhabit", "/money", "/affiliates", "/badges", "/create"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

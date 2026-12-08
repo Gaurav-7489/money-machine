@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { isSide, PLANS, type Billing, type Side } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
+import { syncReferrals, type ReferralView } from "@/lib/referral";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export type SubscriptionView = {
   months: number;
   /** dollars paid so far, from Stripe invoices */
   paid: number;
+  /** "next month free" code and progress; null if it couldn't be loaded */
+  referral: ReferralView | null;
 };
 
 const ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
@@ -49,6 +52,14 @@ function monthsBetween(from: Date, to: Date) {
 }
 
 async function view(s: Stripe, sub: Stripe.Subscription, side: Side): Promise<SubscriptionView> {
+  let referral: ReferralView | null = null;
+  try {
+    const r = await syncReferrals(s, sub, side);
+    sub = r.sub;
+    referral = r.view;
+  } catch (e) {
+    console.error("subscription: referrals unavailable", e);
+  }
   const item = sub.items.data[0];
   const billing: Billing = item?.price.recurring?.interval === "year" ? "yearly" : "monthly";
   const invoices = await s.invoices.list({ subscription: sub.id, status: "paid", limit: 100 });
@@ -64,6 +75,7 @@ async function view(s: Stripe, sub: Stripe.Subscription, side: Side): Promise<Su
     cancelAtPeriodEnd: sub.cancel_at_period_end,
     months: monthsBetween(started, new Date()),
     paid: Math.round(invoices.data.reduce((t, i) => t + i.amount_paid, 0) / 100),
+    referral,
   };
 }
 

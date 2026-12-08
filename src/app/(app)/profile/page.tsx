@@ -4,7 +4,7 @@ import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AtSign, Bookmark, CalendarClock, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
+import { AtSign, CalendarClock, FileSignature, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
 import { Photo } from "@/components/photo";
 import { nichePhoto } from "@/lib/photos";
 import { Avatar, TONES } from "@/components/art";
@@ -18,6 +18,7 @@ import { DEFAULT_CURRENCY, currencySymbol, formatCompact, formatMoney } from "@/
 import { useFeed } from "@/lib/feed";
 import { useBadges, useGrowth, useMoney, useMyPrograms } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
+import { achievementLines, medal } from "@/lib/leaderboard";
 import type { Session } from "@/lib/types";
 import { apiLink, fieldErrors, profileInput, type FieldErrors } from "@/lib/validation";
 import { priceKindsFor } from "@/lib/pricing";
@@ -258,7 +259,7 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
 }
 
 export default function Profile() {
-  const { session, posts, following, reposts, saved, savedProfiles, reset } = useStore();
+  const { session, posts, following, reposts, contracts, achievements, reset } = useStore();
   const { summary } = useMoney();
   const growth = useGrowth();
   const programs = useMyPrograms();
@@ -383,6 +384,20 @@ export default function Profile() {
             </section>
           )}
 
+          {achievements.length > 0 && (
+            <section className="rounded-[var(--radius-card)] border border-amber-300/70 bg-gradient-to-br from-amber-50 to-yellow-50 p-4 dark:border-amber-400/30 dark:from-amber-500/10 dark:to-transparent" aria-label="Achievements">
+              <h2 className="flex items-center gap-1.5 text-[14px] font-bold">🏆 Achievements</h2>
+              <ul className="mt-2 space-y-1.5">
+                {achievementLines(achievements).map((l) => (
+                  <li key={`${l.period}${l.rank}`} className="flex items-center justify-between text-[15px]">
+                    <span className="font-medium">Top {l.rank} {l.period}</span>
+                    <span className="font-bold tabular-nums">{medal(l.rank)} x{l.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="border-t border-line pt-3">
             <h2 className="font-text text-[14px] font-semibold">Your numbers</h2>
             <ul className="mt-2 divide-y divide-line border-b border-line">
@@ -413,10 +428,10 @@ export default function Profile() {
                 </Link>
               </li>
               <li>
-                <Link href="/saved" className="group flex items-center gap-3 py-3.5">
-                  <Bookmark className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />
-                  <span className="flex-1 text-[14px] text-muted">Saved</span>
-                  <span className="text-[14px] font-medium tabular-nums">{savedProfiles.length + saved.length} items</span>
+                <Link href="/contracts" className="group flex items-center gap-3 py-3.5">
+                  <FileSignature className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />
+                  <span className="flex-1 text-[14px] text-muted">Contracts</span>
+                  <span className="text-[14px] font-medium tabular-nums">{contracts.length} saved</span>
                   <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </li>

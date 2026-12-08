@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
-import { Bell, ChevronRight } from "lucide-react";
+import { useState, useEffect, type ReactNode } from "react";
+import { Bell, ChevronRight, Trophy } from "lucide-react";
 import { Logo, LogoMark } from "./logo";
 import { Avatar } from "./art";
 import { SOCIAL_NAV, isActive, primaryNav, toolsNav } from "./nav";
@@ -11,6 +11,8 @@ import { useStore } from "@/lib/store";
 import { useThreads } from "@/lib/threads";
 import { InstallBanner } from "./install-prompt";
 import { ThemeToggle } from "./theme";
+import { Celebration, LeaderboardPanel, LeaderboardTab, previewAchievement, useLeaderboardSync } from "./leaderboard";
+import type { Achievement } from "@/lib/types";
 
 const mainNav = (role: Parameters<typeof primaryNav>[0]) => primaryNav(role).filter((i) => i.href !== "/profile");
 
@@ -117,13 +119,14 @@ function ProfileDot() {
   return <Avatar name={session.displayName} tone={session.role === "business" ? "violet" : "rose"} square={session.role === "business"} photoId={session.avatarId} />;
 }
 
-function TopBar() {
+/** Phone banner, shown on the Feed only: logo, the Top 10 pull-tab and notifications. */
+function TopBar({ onLeaderboard }: { onLeaderboard: () => void }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-line/70 bg-surface/85 px-4 py-2.5 pt-safe backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-1 border-b border-line/70 bg-surface/85 px-4 py-2.5 pt-safe backdrop-blur md:hidden">
       <Link href="/home" aria-label="Money Machine home">
         <LogoMark className="h-8 w-8" />
       </Link>
-      <div className="flex-1" />
+      <LeaderboardTab onOpen={onLeaderboard} />
       <Link href="/notifications" className="grid h-10 w-10 place-items-center rounded-full hover:bg-canvas" aria-label="Notifications">
         <Bell className="h-[22px] w-[22px]" />
       </Link>
@@ -141,7 +144,7 @@ function BottomNav() {
         {primaryNav(session?.role).map(({ href, label, icon: Icon }) => {
           const active =
             isActive(pathname, href) ||
-            (href === "/profile" && ["/money", "/badges", "/affiliates", "/friends", "/saved"].some((p) => isActive(pathname, p))) ||
+            (href === "/profile" && ["/money", "/badges", "/affiliates", "/friends", "/saved", "/contracts", "/subscription"].some((p) => isActive(pathname, p))) ||
             (href === "/explore" && pathname.startsWith("/u/"));
           return (
             <li key={href}>
@@ -162,7 +165,7 @@ function BottomNav() {
   );
 }
 
-function DesktopHeader() {
+function DesktopHeader({ onLeaderboard }: { onLeaderboard?: () => void }) {
   const { session } = useStore();
   return (
     <div className="sticky top-0 z-20 hidden items-center gap-4 border-b border-line/60 bg-canvas/85 px-6 py-3 backdrop-blur md:flex">
@@ -175,6 +178,11 @@ function DesktopHeader() {
           className="h-10 w-full max-w-md rounded-full border border-line bg-surface px-4 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100"
         />
       </form>
+      {onLeaderboard && (
+        <button onClick={onLeaderboard} className="press inline-flex h-10 items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-200">
+          <Trophy className="h-4 w-4" /> Top 10
+        </button>
+      )}
       <ThemeToggle className="lg:hidden" />
       <Link href="/notifications" className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface" aria-label="Notifications">
         <Bell className="h-5 w-5" />
@@ -192,6 +200,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // A single conversation (/inbox/<id>, not the folder pages) has its own composer and no bottom menu.
   const inChat = /^\/inbox\/(?!f(?:\/|$))[^/]+\/?$/.test(pathname);
+  const onFeed = pathname === "/home";
+  const [board, setBoard] = useState(false);
+  const [preview, setPreview] = useState<Achievement | null>(null);
+  const { next, dismiss } = useLeaderboardSync();
 
   useEffect(() => {
     if (ready && !session) router.replace("/");
@@ -219,8 +231,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <Rail />
       <div className="min-w-0 flex-1">
-        <TopBar />
-        <DesktopHeader />
+        {onFeed && <TopBar onLeaderboard={() => setBoard(true)} />}
+        <DesktopHeader onLeaderboard={onFeed ? () => setBoard(true) : undefined} />
         {pathname === "/home" && <InstallBanner />}
         {!saveOk && (
           <p role="alert" className="mx-4 mt-3 rounded-xl border border-danger/40 px-4 py-2.5 text-sm text-danger md:mx-6">
@@ -230,6 +242,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className={`mx-auto w-full max-w-6xl px-4 pt-4 md:px-6 md:pb-10 md:pt-6 ${inChat ? "pb-0" : "pb-28"}`}>{children}</main>
       </div>
       {!inChat && <BottomNav />}
+      <LeaderboardPanel open={board} onClose={() => setBoard(false)} onPreview={() => { setBoard(false); setPreview(previewAchievement(session.role)); }} />
+      <Celebration achievement={preview ?? next} preview={!!preview} onClose={() => (preview ? setPreview(null) : next && dismiss(next.id))} />
     </div>
   );
 }
