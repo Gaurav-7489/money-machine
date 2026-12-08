@@ -32,18 +32,20 @@ test("onboarding validates input", async ({ page }) => {
   await expect(page.getByText("Enter your name")).toBeVisible();
 });
 
-test("creator can record income and earn a badge", async ({ page }) => {
+test("creator can record income and reach a badge level", async ({ page }) => {
   await onboard(page);
   await page.goto("/money");
   await expect(page.getByText("No income recorded yet")).toBeVisible();
   await page.getByRole("button", { name: /add earning/i }).click();
   await page.getByLabel("Description").fill("Skincare collab");
-  await page.getByLabel("Amount ($)").fill("2500");
+  await page.getByLabel("Amount ($)").fill("6000");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Skincare collab")).toBeVisible();
-  await expect(page.getByText("$2,500").first()).toBeVisible();
+  await expect(page.getByText("$6,000").first()).toBeVisible();
   await page.goto("/badges");
-  await expect(page.getByText("1 of 6 earned")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Level 1" }).or(page.getByText("Level 1", { exact: true })).first()).toBeVisible();
+  await expect(page.getByText("LEVEL 30")).toBeVisible();
+  await expect(page.getByText("$12,000,000")).toBeVisible();
 });
 
 test("business can publish an affiliate program", async ({ page }) => {

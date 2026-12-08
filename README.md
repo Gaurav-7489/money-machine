@@ -61,3 +61,12 @@ Instructions are also under Profile → Settings.
   price, created automatically. The Stripe webhook (`/api/stripe/webhook`, event
   `checkout.session.completed`) counts a join right away; the member's Subscription page
   also re-checks when it opens.
+
+## Free-access code (JANNATFREE)
+
+Typing `JANNATFREE` in the code box at checkout gives full access with nothing to pay and no card asked. The first time it is used, a 100%-off-forever coupon (`mm_free_access`) is created in your Stripe account. To change or add codes, set `FREE_ACCESS_CODES` (comma-separated, e.g. `JANNATFREE,VIPFRIEND`) in your hosting environment. Removing a code stops new sign-ups with it; people who already joined keep free access until you remove the coupon from their subscription in Stripe.
+
+## Badge levels and affiliate payments
+
+- Levels 1–30 come from the lifetime total earned (creators) or spent (businesses), from $5,000 (Level 1) to $12,000,000 (Level 30). Amounts live in `src/lib/levels.ts`; badge art in `public/badges/`.
+- Affiliate payments (Affiliates → Payments) show the commission owed per creator (business side) and per brand folder (creator side). Sales are recorded by the business for now. Syncing them automatically from each business's payment gateway, and showing the same ledger on both people's devices, needs a server database and the gateway's API. That is the next backend step.

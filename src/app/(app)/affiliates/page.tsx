@@ -1,9 +1,10 @@
 "use client";
 
 import { programPayText } from "@/lib/pricing";
+import { BusinessPayments, CreatorPayments } from "@/components/affiliate-payments";
 import Link from "next/link";
 import { useState } from "react";
-import { Inbox, Link2, Plus, Receipt } from "lucide-react";
+import { Inbox, Link2, Plus } from "lucide-react";
 import { Avatar } from "@/components/art";
 import { ImageSlot, MediaImage } from "@/components/image-slot";
 import { Photo } from "@/components/photo";
@@ -52,23 +53,8 @@ function ProgramRow({ p, right }: { p: AffiliateProgram; right: React.ReactNode 
   );
 }
 
-function CommissionRecords() {
-  return (
-    <section className="mt-6">
-      <h2 className="font-text mb-2 text-sm font-semibold text-muted">Commission records</h2>
-      <div className="border-y border-line">
-        <EmptyState
-          icon={<Receipt className="h-5 w-5" />}
-          title="No commission records yet"
-          body="Commissions appear here only when a brand confirms a sale through your program. Nothing is estimated."
-        />
-      </div>
-    </section>
-  );
-}
-
 function CreatorView() {
-  const [tab, setTab] = useState<"mine" | "discover">("mine");
+  const [tab, setTab] = useState<"mine" | "discover" | "payments">("mine");
   const mine = useMyPrograms();
   const programs = usePrograms().filter((p) => p.status === "active");
   const { session, applications, update } = useStore();
@@ -102,7 +88,7 @@ function CreatorView() {
 
   return (
     <>
-      <Tabs tabs={[["mine", "My Programs"], ["discover", "Discover"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Tabs tabs={[["mine", "My Programs"], ["payments", "Payments"], ["discover", "Discover"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "mine" &&
         (mine.length === 0 ? (
           <div className="border-y border-line">
@@ -145,7 +131,7 @@ function CreatorView() {
           })}
         </ul>
       )}
-      <CommissionRecords />
+      {tab === "payments" && <CreatorPayments />}
 
       <Sheet open={!!applyTo} onClose={() => setApplyTo(null)} title={`Apply to ${applyTo?.name ?? ""}`}>
         <form onSubmit={apply} className="space-y-4" noValidate>
@@ -161,7 +147,7 @@ function CreatorView() {
 }
 
 function BusinessView() {
-  const [tab, setTab] = useState<"mine" | "applications">("mine");
+  const [tab, setTab] = useState<"mine" | "payments" | "applications">("mine");
   const { session, programs, applications, update } = useStore();
   const mine = programs.filter((p) => p.ownerHandle === session!.handle);
   const ids = new Set(mine.map((p) => p.id));
@@ -173,7 +159,7 @@ function BusinessView() {
 
   return (
     <>
-      <Tabs tabs={[["mine", "My Programs"], ["applications", `Applications${pending ? ` (${pending})` : ""}`]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Tabs tabs={[["mine", "My Programs"], ["payments", "Payments"], ["applications", `Applications${pending ? ` (${pending})` : ""}`]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "mine" &&
         (mine.length === 0 ? (
           <div className="border-y border-line">
@@ -236,6 +222,7 @@ function BusinessView() {
             ))}
           </ul>
         ))}
+      {tab === "payments" && <BusinessPayments />}
       {tab === "mine" && mine.length > 0 && (
         <ButtonLink href="/affiliates/new" variant="secondary" className="mt-4 w-full"><Plus className="h-4 w-4" /> Create Program</ButtonLink>
       )}

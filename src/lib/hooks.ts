@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { DEFAULT_CURRENCY } from "./format";
-import { evaluateBadges } from "./badges";
 import { summarize } from "./money";
 import { SAMPLE_PROGRAMS } from "./sample-data";
 import { useStore } from "./store";
@@ -32,13 +31,6 @@ export function useGrowth() {
   }, [records]);
 }
 
-export function useBadges() {
-  const { records, programs, applications, session } = useStore();
-  return useMemo(() => {
-    if (!session) return [];
-    return evaluateBadges({ role: session.role, handle: session.handle, records, programs: [...SAMPLE_PROGRAMS, ...programs], applications });
-  }, [records, programs, applications, session]);
-}
 
 export function usePrograms() {
   const { programs } = useStore();

@@ -1,5 +1,6 @@
 "use client";
 
+import { LevelAvatar, useLevelOf } from "@/components/level-badge";
 import Link from "next/link";
 import { ArchiveRestore, BadgeCheck, Crown, Handshake, Link2, MessageSquareText, Pin, Star, Trash2 } from "lucide-react";
 import { Avatar, VerifiedMark } from "@/components/art";
@@ -32,6 +33,7 @@ export function ThreadList({ list, folders, showFolder, inTrash }: { list: Threa
     toast("Conversation deleted", "info");
   }
 
+  const levelOf = useLevelOf();
   return (
     <ul className="divide-y divide-line border-y border-line">
       {list.map((t) => {
@@ -40,7 +42,7 @@ export function ThreadList({ list, folders, showFolder, inTrash }: { list: Threa
           <li key={t.id} className={`group/row flex items-center transition-colors hover:bg-surface ${t.pinned ? "bg-surface" : ""}`}>
             <Link href={`/inbox/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-2 pr-2">
               <span className="relative">
-                <Avatar name={t.profile.name} tone={t.profile.tone} size="md" square={t.profile.kind === "business"} ring={t.pinned} />
+                <LevelAvatar level={levelOf(t.profile.handle)} name={t.profile.name} tone={t.profile.tone} size="md" square={t.profile.kind === "business"} ring={t.pinned} />
                 {t.unread && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-signal ring-2 ring-canvas" />}
               </span>
               <span className="min-w-0 flex-1">

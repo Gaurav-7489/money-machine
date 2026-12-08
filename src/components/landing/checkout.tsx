@@ -94,7 +94,7 @@ export function Checkout({ side }: { side: Side }) {
         ) : (
           <>
             <label className="mb-3 block">
-              <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium"><Gift className="h-3.5 w-3.5 text-brand-600" /> Invite code from a friend <span className="font-normal text-muted">(optional)</span></span>
+              <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium"><Gift className="h-3.5 w-3.5 text-brand-600" /> Have a code? <span className="font-normal text-muted">(invite or promo, optional)</span></span>
               <input
                 value={ref}
                 onChange={(e) => {

@@ -44,6 +44,8 @@ export interface Profile {
   earningModels: string[];
   socials: { instagram?: string; youtube?: string; x?: string };
   email?: string;
+  /** sample badge level (1–30) so the preview shows every badge style; real accounts get theirs from tracked money */
+  sampleLevel?: number;
   /** system accounts never show in Search */
   system?: "admin" | "owner";
 }
@@ -100,6 +102,10 @@ export const SAMPLE_PROFILES: Profile[] = [
 
 export const SEARCHABLE_PROFILES = SAMPLE_PROFILES.filter((p) => !p.system);
 
+/** Sample badge levels: one of every tier, for the preview. */
+const SAMPLE_LEVELS: Record<string, number> = { "aanya.creates": 27, "zoya.glam": 23, "arjun.tech": 18, glowhabit: 17, "velvet.beauty": 12, "sana.skin": 14, fitlife: 8, "meera.home": 7, "kavya.fit": 3, "rohitvlogs": 2, "lumen.audio": 21 };
+for (const p of SAMPLE_PROFILES) if (SAMPLE_LEVELS[p.handle]) p.sampleLevel = SAMPLE_LEVELS[p.handle];
+
 export function profileByHandle(handle: string): Profile | undefined {
   return SAMPLE_PROFILES.find((p) => p.handle === handle);
 }
@@ -129,11 +135,11 @@ export const SAMPLE_POSTS: SamplePost[] = [
 
 /** Sample comments shown under sample posts (fictional). */
 export const SAMPLE_COMMENTS: Comment[] = [
-  { id: "s_c1", postId: "s_post_1", authorHandle: "glowhabit", authorName: "Glow Habit", body: "Your skin looks amazing! DM us 💌", createdAt: hoursAgo(1) },
-  { id: "s_c2", postId: "s_post_1", authorHandle: "sana.skin", authorName: "Sana Derm Diaries", body: "🔥🔥🔥", createdAt: hoursAgo(1.5) },
-  { id: "s_c3", postId: "s_post_z1", authorHandle: "velvet.beauty", authorName: "Velvet Beauty", body: "That blend 😍", createdAt: hoursAgo(10) },
-  { id: "s_c4", postId: "s_post_3", authorHandle: "kavya.fit", authorName: "Kavya Fit", body: "Applied! Would love to be part of this.", createdAt: hoursAgo(8) },
-  { id: "s_c5", postId: "s_post_d1", authorHandle: "aanya.creates", authorName: "Aanya Mehra", body: "Sign me up for the first batch 🙋‍♀️", createdAt: hoursAgo(2) },
+  { id: "s_c1", likes: 41, postId: "s_post_1", authorHandle: "glowhabit", authorName: "Glow Habit", body: "Your skin looks amazing! DM us 💌", createdAt: hoursAgo(1) },
+  { id: "s_c2", likes: 12, postId: "s_post_1", authorHandle: "sana.skin", authorName: "Sana Derm Diaries", body: "🔥🔥🔥", createdAt: hoursAgo(1.5) },
+  { id: "s_c3", likes: 9, postId: "s_post_z1", authorHandle: "velvet.beauty", authorName: "Velvet Beauty", body: "That blend 😍", createdAt: hoursAgo(10) },
+  { id: "s_c4", likes: 3, postId: "s_post_3", authorHandle: "kavya.fit", authorName: "Kavya Fit", body: "Applied! Would love to be part of this.", createdAt: hoursAgo(8) },
+  { id: "s_c5", likes: 17, postId: "s_post_d1", authorHandle: "aanya.creates", authorName: "Aanya Mehra", body: "Sign me up for the first batch 🙋‍♀️", createdAt: hoursAgo(2) },
 ];
 
 export const SAMPLE_PROGRAMS: AffiliateProgram[] = [

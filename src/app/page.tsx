@@ -35,7 +35,7 @@ const structuredData = [
     operatingSystem: "Any (web, iOS, Android via PWA)",
     browserRequirements: "Requires a modern browser with JavaScript",
     description: SITE.description,
-    featureList: ["Social feed", "Creator and brand discovery", "Affiliate programs", "Income and spending tracking", "Achievement badges", "Direct messaging", "Add to Home Screen (PWA)"],
+    featureList: ["Social feed", "Creator and brand discovery", "Affiliate programs", "Income and spending tracking", "Level badges", "Direct messaging", "Add to Home Screen (PWA)"],
     publisher: { "@id": `${SITE.url}/#organization` },
   },
 ];

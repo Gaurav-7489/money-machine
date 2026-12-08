@@ -116,6 +116,26 @@ export interface AffiliateLink {
   createdAt: string;
 }
 
+/**
+ * One sale a creator brought in through their affiliate link. Both sides see
+ * it: the business as commission it owes, the creator as commission due.
+ */
+export interface AffiliateSale {
+  id: string;
+  programId: string;
+  creatorHandle: string;
+  /** commission owed for this sale, in US dollars */
+  commission: number;
+  /** order reference from the store or payment gateway */
+  orderRef?: string;
+  at: string;
+  /** when the business paid this commission out */
+  paidAt?: string;
+  /** "gateway" once sales sync from the payment gateway API; "manual" when recorded by hand */
+  source: "gateway" | "manual";
+  sample?: boolean;
+}
+
 export type ApplicationStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export interface AffiliateApplication {
@@ -157,6 +177,8 @@ export interface Comment {
   gif?: string;
   /** id of the comment this replies to */
   parentId?: string;
+  /** likes from other people (sample comments); your own like is in the store */
+  likes?: number;
   createdAt: string;
 }
 

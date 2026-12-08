@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Send, SendHorizontal, Smile, SmilePlus, Sticker, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Avatar, MediaArt, TONES, VerifiedMark, type MediaKind } from "@/components/art";
+import { LevelAvatar, LevelHeader, useLevelOf } from "@/components/level-badge";
 import { useFeedback } from "@/components/feedback";
 import { SampleTag, Sheet } from "@/components/ui";
 import { formatCompact, timeAgo, uid } from "@/lib/format";
@@ -92,11 +93,12 @@ function Stat({ onClick, pressed, label, count, icon, activeCls = "", title }: {
 
 /** Small embedded card for a quoted post. */
 export function QuotedPost({ post }: { post: FeedPost | undefined }) {
+  const levelOf = useLevelOf();
   if (!post) return <p className="mt-2 rounded-xl border border-line px-3 py-2 text-sm text-muted">This post isn&apos;t available.</p>;
   return (
     <Link href={`/home#${post.id}`} className="mt-2 block rounded-2xl border border-line bg-canvas p-3 transition-colors hover:border-brand-300">
       <p className="flex items-center gap-1.5 text-[13px]">
-        <Avatar name={post.authorName} tone={post.authorTone} size="xs" square={post.authorKind === "business"} />
+        <LevelAvatar level={levelOf(post.authorHandle)} name={post.authorName} tone={post.authorTone} size="xs" square={post.authorKind === "business"} />
         <span className="font-semibold">{post.authorName}</span>
         <span className="text-muted">@{post.authorHandle}</span>
       </p>
@@ -106,7 +108,9 @@ export function QuotedPost({ post }: { post: FeedPost | undefined }) {
 }
 
 export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }) {
-  const { liked, saved, reposts, comments, reactions, session, toggle, update } = useStore();
+  const { liked, saved, reposts, comments, likedComments, reactions, session, toggle, update } = useStore();
+  const levelOf = useLevelOf();
+  const authorLevel = levelOf(post.authorHandle);
   const { toast, confirm } = useFeedback();
   const publish = usePublishPost();
   const [showComments, setShowComments] = useState(false);
@@ -129,7 +133,10 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
   const repostCount = (post.reposts ?? 0) + (isReposted ? 1 : 0);
   const authorHref = post.mine ? "/profile" : `/u/${post.authorHandle}`;
   const photos = [post.image, ...(post.images ?? [])].filter(Boolean) as string[];
-  const visibleComments = showComments ? allComments : allComments.slice(-2);
+  const commentLikes = (c: { id: string; likes?: number }) => (c.likes ?? 0) + (likedComments.includes(c.id) ? 1 : 0);
+  // Closed: only the most-liked comment shows. Tap the comment button to see them all and write one.
+  const topComment = [...allComments].sort((a, b) => commentLikes(b) - commentLikes(a) || b.createdAt.localeCompare(a.createdAt))[0];
+  const visibleComments = showComments ? allComments : topComment && commentLikes(topComment) > 0 ? [topComment] : [];
   const textCard = photos.length === 0 && !post.videoId && !post.gif && !post.media && !post.quoteOf && !!post.caption && post.caption.length <= 140;
 
   async function share() {
@@ -210,26 +217,35 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
           <Repeat2 className="h-3.5 w-3.5" /> You reposted
         </p>
       )}
-      <header className="flex items-center gap-3 px-4 py-3">
-        <Link href={authorHref} aria-label={`View ${post.authorName}'s profile`}>
-          <Avatar name={post.authorName} tone={post.authorTone} square={post.authorKind === "business"} photoId={post.mine ? session?.avatarId : undefined} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-sm font-semibold">
-            <Link href={authorHref} className="truncate hover:underline">{post.authorHandle}</Link>
-            {post.verified && <VerifiedMark />}
-          </p>
-          <p className="text-xs text-muted">
-            {timeAgo(post.createdAt)}
-            {post.authorKind === "business" && " · Business"}
-          </p>
-        </div>
-        {post.sample && <SampleTag />}
-        {post.mine && (
-          <button onClick={removePost} className="press -mr-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-rose-600" aria-label="Delete post" title="Delete post">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
+      <header className="px-3 py-2.5">
+        <LevelHeader
+          level={authorLevel}
+          avatar={
+            <Link href={authorHref} aria-label={`View ${post.authorName}'s profile`} className="relative z-[2]">
+              <LevelAvatar level={authorLevel} name={post.authorName} tone={post.authorTone} size={authorLevel >= 26 ? "md" : "sm"} square={post.authorKind === "business"} photoId={post.mine ? session?.avatarId : undefined} />
+            </Link>
+          }
+        >
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1 text-sm font-semibold">
+                <Link href={authorHref} className="truncate hover:underline">{post.authorHandle}</Link>
+                {post.verified && <VerifiedMark />}
+              </p>
+              <p className="text-xs text-muted">
+                {timeAgo(post.createdAt)}
+                {post.authorKind === "business" && " · Business"}
+              </p>
+            </div>
+            {post.sample && authorLevel < 26 && <SampleTag />}
+            {post.mine && (
+              <button onClick={removePost} className="press -mr-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-rose-600" aria-label="Delete post" title="Delete post">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </LevelHeader>
+        {post.sample && authorLevel >= 26 && <SampleTag className="mt-1.5" />}
       </header>
 
       {photos.length > 0 ? (
@@ -300,17 +316,18 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
 
       {(visibleComments.length > 0 || showComments) && (
         <section className="animate-fade-in border-t border-line px-4 pb-4 pt-3" aria-label="Comments">
-          {!showComments && allComments.length > 2 && (
-            <button onClick={() => setShowComments(true)} className="mb-2 text-[13px] font-semibold text-muted hover:text-ink">View all {allComments.length} comments</button>
-          )}
+          {!showComments && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Top comment</p>}
           {visibleComments.length > 0 && (
             <ul className="space-y-2.5">
               {visibleComments.map((c) => {
                 const prof = profileByHandle(c.authorHandle);
                 const isMe = c.authorHandle === session?.handle;
+                const lv = levelOf(c.authorHandle);
+                const cLiked = likedComments.includes(c.id);
+                const n = commentLikes(c);
                 return (
                   <li key={c.id} className="flex items-start gap-3">
-                    <Avatar name={c.authorName} tone={prof?.tone ?? (session?.role === "business" ? "violet" : "rose")} size="sm" square={prof?.kind === "business"} photoId={isMe ? session?.avatarId : undefined} />
+                    <LevelAvatar level={lv} name={c.authorName} tone={prof?.tone ?? (session?.role === "business" ? "violet" : "rose")} size="sm" square={prof?.kind === "business"} photoId={isMe ? session?.avatarId : undefined} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px]">
                         <Link href={isMe ? "/profile" : `/u/${c.authorHandle}`} className="font-semibold hover:underline">{c.authorName}</Link>{" "}
@@ -319,6 +336,10 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
                       {c.body && <p className="whitespace-pre-wrap break-words text-[14px]">{c.body}</p>}
                       {c.gif && <div className="mt-1"><GifView id={c.gif} size="sm" /></div>}
                     </div>
+                    <button onClick={() => toggle("likedComments", c.id)} aria-pressed={cLiked} className={`press flex h-8 shrink-0 flex-col items-center justify-center rounded-full px-1.5 text-[11px] tabular-nums ${cLiked ? "text-rose-500" : "text-muted hover:text-ink"}`} aria-label={cLiked ? `Unlike comment by ${c.authorName}` : `Like comment by ${c.authorName}`}>
+                      <Heart className={`h-3.5 w-3.5 ${cLiked ? "fill-rose-500" : ""}`} />
+                      {n > 0 && <span>{n}</span>}
+                    </button>
                     {isMe && (
                       <button onClick={() => removeComment(c.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-elevated hover:text-danger" aria-label="Delete comment">
                         <Trash2 className="h-3.5 w-3.5" />

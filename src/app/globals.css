@@ -443,3 +443,19 @@ dialog.menu-overlay[open] .menu-item { animation: fade-up 0.6s var(--ease-out-ex
 @keyframes medal-in { 0% { transform: scale(0.2) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: none; } }
 .medal-in { animation: medal-in 0.9s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)) both; }
 @media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } .medal-in { animation: none; } }
+
+/* Badge levels: metallic rings, the Ethereal banner and a light that runs across once */
+.lvl-ring { background: var(--lvl-ring); padding: var(--lvl-pad, 2.5px); border-radius: 9999px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px var(--lvl-glow, transparent); }
+.lvl-silver { --lvl-ring: conic-gradient(from 210deg, #f4f5f7, #9aa1ab, #ffffff, #7d848e, #e8eaee, #9aa1ab, #f4f5f7); --lvl-chip: linear-gradient(135deg, #eef0f3, #9aa1ab); --lvl-chip-fg: #1f2933; }
+.lvl-copper { --lvl-ring: conic-gradient(from 210deg, #f6c7a6, #a8572e, #ffd9bf, #8a4421, #e6a47c, #a8572e, #f6c7a6); --lvl-chip: linear-gradient(135deg, #f0b48c, #9a4c26); --lvl-chip-fg: #fff; }
+.lvl-gold { --lvl-ring: conic-gradient(from 210deg, #fff1b8, #c8901c, #fff6d6, #9c6a0c, #f5cd5a, #c8901c, #fff1b8); --lvl-chip: linear-gradient(135deg, #ffe58a, #c08412); --lvl-chip-fg: #3d2a00; --lvl-glow: rgb(234 179 8 / 0.35); }
+.lvl-diamond { --lvl-ring: conic-gradient(from 210deg, #ffffff, #93c5fd, #e0e7ff, #6366f1, #bae6fd, #a5b4fc, #ffffff); --lvl-chip: linear-gradient(135deg, #e0f2fe, #6366f1); --lvl-chip-fg: #fff; --lvl-glow: rgb(99 102 241 / 0.45); --lvl-pad: 3px; --lvl-sweep: rgb(191 219 254 / 0.75); }
+.lvl-fenix { --lvl-ring: conic-gradient(from 210deg, #fde68a, #f97316, #fff7ed, #dc2626, #fbbf24, #ea580c, #fde68a); --lvl-chip: linear-gradient(135deg, #fbbf24, #dc2626); --lvl-chip-fg: #fff; --lvl-glow: rgb(249 115 22 / 0.5); --lvl-pad: 3px; --lvl-sweep: rgb(254 215 170 / 0.8); }
+.lvl-ethereal { --lvl-ring: conic-gradient(from 210deg, #fde68a, #a855f7, #fff7ed, #d4a017, #c084fc, #7c3aed, #fde68a); --lvl-chip: linear-gradient(135deg, #f5d36b, #7c3aed); --lvl-chip-fg: #fff; --lvl-glow: rgb(168 85 247 / 0.55); --lvl-pad: 3px; --lvl-sweep: rgb(255 240 200 / 0.9); }
+.lvl-chip { background: var(--lvl-chip); color: var(--lvl-chip-fg); }
+.lvl-banner { background: linear-gradient(100deg, #4c1d95 0%, #7e22ce 45%, #a855f7 75%, #6d28d9 100%); box-shadow: inset 0 0 0 1px rgb(253 230 138 / 0.55), 0 6px 24px rgb(124 58 237 / 0.35); }
+@keyframes lvl-sweep { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(320%) skewX(-20deg); } }
+.lvl-sweep { position: relative; overflow: hidden; isolation: isolate; }
+.lvl-sweep::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 35%; background: linear-gradient(90deg, transparent, var(--lvl-sweep, rgb(255 255 255 / 0.7)), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; z-index: 1; }
+.lvl-sweep[data-swept="run"]::after { animation: lvl-sweep 1.4s cubic-bezier(.4,0,.2,1) 1 both; }
+@media (prefers-reduced-motion: reduce) { .lvl-sweep[data-swept="run"]::after { animation: none; } }

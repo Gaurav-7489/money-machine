@@ -7,6 +7,7 @@ import { AtSign, Check, ChevronLeft, Eye, Minus, ShieldCheck, X, Mail, MapPin, M
 import { Photo } from "@/components/photo";
 import { nichePhoto } from "@/lib/photos";
 import { Avatar, VerifiedMark } from "@/components/art";
+import { LevelAvatar } from "@/components/level-badge";
 import { useFeedback } from "@/components/feedback";
 import { PostCard } from "@/components/feed/post-card";
 import { priceText, rangeText } from "@/components/search/match-card";
@@ -75,7 +76,7 @@ export default function PublicProfile({ params }: { params: Promise<{ handle: st
         <section className="md:col-span-7" aria-label="About">
           <div className="-mt-10 flex items-end gap-4 md:-mt-12">
             <span className="relative z-10 rounded-full bg-canvas p-1.5" style={{ borderRadius: isCreator ? undefined : "30%" }}>
-              <Avatar name={p.name} tone={p.tone} size="xl" square={!isCreator} />
+              <LevelAvatar level={p.sampleLevel ?? 0} name={p.name} tone={p.tone} size="xl" square={!isCreator} />
             </span>
           </div>
           <h1 className="mt-4 flex items-center gap-2 text-xl font-bold tracking-tight">

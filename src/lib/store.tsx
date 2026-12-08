@@ -9,7 +9,7 @@
  * presented as verified.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Achievement, AffiliateApplication, AffiliateProgram, Comment, Contract, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
+import type { Achievement, AffiliateApplication, AffiliateSale, AffiliateProgram, Comment, Contract, FinancialRecord, Message, Opportunity, Post, Session, Thread } from "./types";
 
 interface StoreState {
   session: Session | null;
@@ -26,6 +26,8 @@ interface StoreState {
   savedProfiles: string[];
   /** posts the user reposted to their profile */
   reposts: string[];
+  /** comment ids the user liked */
+  likedComments: string[];
   comments: Comment[];
   /** conversations started by the user */
   threads: Thread[];
@@ -62,9 +64,11 @@ interface StoreState {
   contracts: Contract[];
   /** top-3 leaderboard finishes (daily and monthly) */
   achievements: Achievement[];
+  /** affiliate sales and the commission owed on each */
+  affiliateSales: AffiliateSale[];
 }
 
-export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
+export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "likedComments" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
 
 const EMPTY: StoreState = {
   session: null,
@@ -79,6 +83,7 @@ const EMPTY: StoreState = {
   readThreads: [],
   savedProfiles: [],
   reposts: [],
+  likedComments: [],
   comments: [],
   threads: [],
   starredThreads: [],
@@ -98,6 +103,7 @@ const EMPTY: StoreState = {
   hideOfferWorth: false,
   contracts: [],
   achievements: [],
+  affiliateSales: [],
 };
 
 const KEY = "mm.preview.v1";

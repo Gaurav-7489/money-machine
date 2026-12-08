@@ -1,5 +1,7 @@
 "use client";
 
+import { LevelAvatar, useMyLevel } from "@/components/level-badge";
+import { tierOf } from "@/lib/levels";
 import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +18,7 @@ import { LocationPicker } from "@/components/location-picker";
 import { ImageSlot, MediaImage } from "@/components/image-slot";
 import { DEFAULT_CURRENCY, currencySymbol, formatCompact, formatMoney } from "@/lib/format";
 import { useFeed } from "@/lib/feed";
-import { useBadges, useGrowth, useMoney, useMyPrograms } from "@/lib/hooks";
+import { useGrowth, useMoney, useMyPrograms } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { achievementLines, medal } from "@/lib/leaderboard";
 import type { Session } from "@/lib/types";
@@ -263,7 +265,7 @@ export default function Profile() {
   const { summary } = useMoney();
   const growth = useGrowth();
   const programs = useMyPrograms();
-  const earned = useBadges().filter((b) => b.earned).length;
+  const { level } = useMyLevel();
   const feed = useFeed();
   const router = useRouter();
   const { confirm } = useFeedback();
@@ -294,7 +296,7 @@ export default function Profile() {
       ? { href: "/money", label: "Profit", value: `${growth.profit < 0 ? "−" : ""}${money(Math.abs(growth.profit))}`, icon: Rocket }
       : { href: "/money", label: "Earned", value: money(summary.total), icon: Wallet },
     { href: "/affiliates", label: isBiz ? "Programs running" : "Programs joined", value: String(programs.length), icon: Link2 },
-    { href: "/badges", label: "Badges earned", value: String(earned), icon: Star },
+    { href: "/badges", label: "Badge level", value: level ? `LV ${level} · ${tierOf(level).name}` : "Not yet", icon: Star },
   ];
   const socials = [
     ["Instagram", session.instagram],
@@ -312,7 +314,7 @@ export default function Profile() {
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <section className="md:col-span-7" aria-label="About you">
           <span className="relative z-10 -mt-10 inline-block rounded-full bg-canvas p-1.5 md:-mt-12" style={{ borderRadius: isBiz ? "30%" : undefined }}>
-            <Avatar name={session.displayName} tone={isBiz ? "violet" : "rose"} size="xl" square={isBiz} photoId={session.avatarId} />
+            <LevelAvatar level={level} name={session.displayName} tone={isBiz ? "violet" : "rose"} size="xl" square={isBiz} photoId={session.avatarId} />
           </span>
           <h1 className="mt-4 text-xl font-bold tracking-tight">{session.displayName}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">

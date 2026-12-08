@@ -4,12 +4,14 @@ import Link from "next/link";
 import { Bell, CheckCheck, CheckCircle2, Gift, Sparkles, Star, X } from "lucide-react";
 import { useFeedback } from "@/components/feedback";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
-import { useBadges, usePrograms } from "@/lib/hooks";
+import { usePrograms } from "@/lib/hooks";
+import { useMyLevel } from "@/components/level-badge";
+import { tierOf } from "@/lib/levels";
 import { useStore } from "@/lib/store";
 import { timeAgo } from "@/lib/format";
 
 export default function Notifications() {
-  const badges = useBadges().filter((b) => b.earned);
+  const { level } = useMyLevel();
   const { applications, session, programs: owned, clearedNotifications, setMany } = useStore();
   const { toast } = useFeedback();
   const programs = usePrograms();
@@ -19,7 +21,7 @@ export default function Notifications() {
   const all = [
     ...(session ? [{ key: "mm:referral", icon: <Gift className="h-4 w-4" />, text: "🎁 Get next month for free! Invite 2 friends with your code. When they join, your next month costs $0.", when: timeAgo(session.createdAt), href: "/subscription#refer" }] : []),
     ...(session ? [{ key: "mm:welcome", icon: <Sparkles className="h-4 w-4" />, text: "Welcome to Money Machine! Finish your profile so the right people find you.", when: timeAgo(session.createdAt), href: "/profile" }] : []),
-    ...badges.map((b) => ({ key: `badge:${b.badge.id}`, icon: <Star className="h-4 w-4" />, text: `You earned the ${b.badge.name} badge`, when: "", href: "/badges" })),
+    ...(level ? [{ key: `level:${level}`, icon: <Star className="h-4 w-4" />, text: `You reached Level ${level} · ${tierOf(level).name}`, when: "", href: "/badges" }] : []),
     ...(session?.role === "creator"
       ? applications
           .filter((a) => a.creatorHandle === session.handle && (a.status === "approved" || a.status === "rejected"))

@@ -7,15 +7,17 @@ import { Avatar } from "./art";
 import { Sparkline } from "./sparkline";
 import { SampleTag, StatusPill } from "./ui";
 import { formatMoney } from "@/lib/format";
-import { useBadges, useCurrency, useGrowth, useMoney, useMyPrograms, usePrograms } from "@/lib/hooks";
+import { useCurrency, useGrowth, useMoney, useMyPrograms, usePrograms } from "@/lib/hooks";
 import { profileByHandle } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
+import { useMyLevel } from "@/components/level-badge";
+import { tierOf } from "@/lib/levels";
 
 export function GrowthCard() {
   const { kind, summary: income } = useMoney();
   const currency = useCurrency();
   const growth = useGrowth();
-  const earned = useBadges().filter((b) => b.earned).length;
+  const { level } = useMyLevel();
   const isBiz = kind === "spending";
   const label = isBiz ? "Profit" : "Income";
   const summary = isBiz ? { ...income, total: growth.profit, monthly: growth.monthlyProfit, changePercent: growth.roi } : income;
@@ -41,8 +43,8 @@ export function GrowthCard() {
         </div>
         <div className="border-l border-line pl-4 text-center">
           <Star className="mx-auto h-7 w-7 fill-amber-300 text-amber-400" />
-          <p className="mt-1 text-lg font-bold">{earned}</p>
-          <p className="text-xs text-muted">Badges</p>
+          <p className="mt-1 text-lg font-bold">{level ? `LV ${level}` : "—"}</p>
+          <p className="text-xs text-muted">{level ? tierOf(level).name : "Level"}</p>
         </div>
       </div>
       {summary.total === 0 && <p className="mt-3 text-xs text-muted">Add your first {isBiz ? "spending" : "income"} record to start tracking.</p>}
@@ -88,12 +90,12 @@ export function TabletQuickCards() {
   const growth = useGrowth();
   const currency = useCurrency();
   const mine = useMyPrograms();
-  const earned = useBadges().filter((b) => b.earned).length;
+  const { level } = useMyLevel();
   const isBiz = kind === "spending";
   const items = [
     { href: "/money", label: isBiz ? "Grow & Scale" : "Money", value: formatMoney(isBiz ? growth.profit : summary.total, currency), icon: isBiz ? Rocket : Wallet, tone: "bg-emerald-50 text-emerald-600" },
     { href: "/affiliates", label: "Affiliates", value: `${mine.length} Program${mine.length === 1 ? "" : "s"}`, icon: Link2, tone: "bg-violet-50 text-violet-600" },
-    { href: "/badges", label: "Badges", value: `${earned} Earned`, icon: Star, tone: "bg-amber-50 text-amber-500" },
+    { href: "/badges", label: "Badges", value: level ? `Level ${level}` : "No level yet", icon: Star, tone: "bg-amber-50 text-amber-500" },
   ];
   return (
     <div className="space-y-3">
