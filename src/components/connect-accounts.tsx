@@ -34,41 +34,51 @@ function YouTubeLogo({ className = "h-5 w-5" }: { className?: string }) {
 }
 
 /** A link field with a brand logo that springs in once the link is valid-looking. */
-function ApiField({ label, logo, value, onChange, placeholder, error }: { label: string; logo: React.ReactNode; value: string; onChange: (v: string) => void; placeholder: string; error?: string }) {
-  const filled = value.trim().length > 8;
-  return (
-    <label className="block">
-      <span className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
-        {label} <span className="font-normal text-muted">(optional)</span>
-      </span>
-      <span className={`group flex items-center gap-3 rounded-xl border bg-surface px-3.5 py-2.5 transition-all duration-300 [transition-timing-function:var(--ease-spring)] focus-within:-translate-y-0.5 focus-within:border-brand-400 focus-within:shadow-[0_8px_20px_-10px_rgb(14_122_92/0.45)] focus-within:ring-4 focus-within:ring-brand-100 ${error ? "border-danger" : "border-line"}`}>
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-canvas transition-transform duration-300 [transition-timing-function:var(--ease-spring)] ${filled ? "scale-110 rotate-[-6deg]" : ""}`}>
-          {logo}
-        </span>
-        <input
-          type="url"
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted/70"
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={!!error}
-        />
-        {filled && !error && <span className="animate-pop grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
-      </span>
-      {error && <span role="alert" className="animate-fade-up mt-1 block text-[12px] text-danger">{error}</span>}
-    </label>
-  );
+/** Monthly views from the connected accounts (only those that shared views). */
+export function viewsFrom(accounts: Session["socialAccounts"]): number | undefined {
+  const list = [accounts?.instagram, accounts?.youtube].filter((a) => a?.views !== undefined);
+  return list.length ? list.reduce((t, a) => t + a!.views!, 0) : undefined;
 }
 
-/** Creators: API links from Instagram and YouTube, used to read monthly views. */
-export function SocialApiFields({ value, onChange, errors = {} }: { value: { instagram: string; youtube: string }; onChange: (v: { instagram: string; youtube: string }) => void; errors?: { instagram?: string; youtube?: string } }) {
+/**
+ * Creators: connect Instagram and YouTube by logging in to each one. Nothing
+ * to paste: the button opens the platform's own login, then comes back here.
+ */
+export function SocialConnect({ value, onDisconnect, onBeforeConnect }: { value: Session["socialAccounts"]; onDisconnect: (p: "instagram" | "youtube") => void; onBeforeConnect?: () => void }) {
+  const rows = [
+    { id: "instagram" as const, name: "Instagram", logo: <InstagramLogo className="h-6 w-6" /> },
+    { id: "youtube" as const, name: "YouTube", logo: <YouTubeLogo className="h-6 w-6" /> },
+  ];
   return (
-    <div className="space-y-4">
-      <ApiField label="Instagram API link" logo={<InstagramLogo />} placeholder="https://graph.instagram.com/…" value={value.instagram} onChange={(v) => onChange({ ...value, instagram: v })} error={errors.instagram} />
-      <ApiField label="YouTube API link" logo={<YouTubeLogo />} placeholder="https://www.googleapis.com/youtube/…" value={value.youtube} onChange={(v) => onChange({ ...value, youtube: v })} error={errors.youtube} />
+    <div className="space-y-2.5">
+      {rows.map((r) => {
+        const acc = value?.[r.id];
+        return (
+          <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-elevated">{r.logo}</span>
+            <span className="min-w-0 flex-1 text-[14px]">
+              <span className="block font-semibold">{r.name}</span>
+              <span className="block truncate text-[12px] text-muted">{acc ? <><Check className="mr-0.5 inline h-3.5 w-3.5 text-gain" />Connected as {acc.account}</> : "Not connected"}</span>
+            </span>
+            {acc ? (
+              <Button type="button" variant="secondary" size="sm" onClick={() => onDisconnect(r.id)}><Unplug className="h-4 w-4" /> Disconnect</Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  onBeforeConnect?.();
+                  // let the saved profile reach this device's storage before leaving
+                  setTimeout(() => window.location.assign(`/api/social/${r.id}`), 80);
+                }}
+              >
+                Connect
+              </Button>
+            )}
+          </div>
+        );
+      })}
+      <p className="text-[12px] text-muted">You log in on Instagram or YouTube itself. We only read your account name and views; we never see your password or post for you.</p>
     </div>
   );
 }

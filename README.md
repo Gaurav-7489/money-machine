@@ -70,3 +70,12 @@ Typing `JANNATFREE` in the code box at checkout gives full access with nothing t
 
 - Levels 1–30 come from the lifetime total earned (creators) or spent (businesses), from $5,000 (Level 1) to $12,000,000 (Level 30). Amounts live in `src/lib/levels.ts`; badge art in `public/badges/`.
 - Affiliate payments (Affiliates → Payments) show the commission owed per creator (business side) and per brand folder (creator side). Sales are recorded by the business for now. Syncing them automatically from each business's payment gateway, and showing the same ledger on both people's devices, needs a server database and the gateway's API. That is the next backend step.
+
+## Connect Instagram and YouTube (creators)
+
+Creators tap **Connect** and log in on Instagram or Google themselves; nobody pastes API links. To switch it on, add these in your hosting environment:
+
+- `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET`: from a Meta developer app with the "Instagram API with Instagram Login" product. Add the redirect URI `https://<your-domain>/api/social/instagram/callback`. Only Instagram Business or Creator accounts can share views.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: from a Google Cloud OAuth client (Web application) with **YouTube Data API v3** and **YouTube Analytics API** enabled. Add the redirect URI `https://<your-domain>/api/social/youtube/callback`.
+
+Until those are set, the button shows "isn't switched on yet". Both apps need the platform's app review before people outside your test users can connect.

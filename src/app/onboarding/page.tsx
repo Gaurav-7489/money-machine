@@ -8,14 +8,14 @@ import { Button, Field, inputCls, selectCls } from "@/components/ui";
 import { EARNING_MODELS, NICHES } from "@/lib/catalog";
 import { DEFAULT_CURRENCY } from "@/lib/format";
 import { EMPTY_PRICES, PriceFields, type PriceValues } from "@/components/price-fields";
-import { PaymentGatewayConnect, SocialApiFields } from "@/components/connect-accounts";
+import { PaymentGatewayConnect, SocialConnect } from "@/components/connect-accounts";
 import { priceKindsFor, type PriceKind } from "@/lib/pricing";
 import { useGeo } from "@/lib/geo";
 import { LocationPicker } from "@/components/location-picker";
 import Image from "next/image";
 import { NICHE_PHOTOS, STORY, nichePhoto, photoSrc, type Photo } from "@/lib/photos";
 import { useStore } from "@/lib/store";
-import { apiLink, fieldErrors, onboardingInput, type FieldErrors } from "@/lib/validation";
+import { fieldErrors, onboardingInput, type FieldErrors } from "@/lib/validation";
 import type { Role, Session } from "@/lib/types";
 
 const ROLES: { id: Role; title: string; body: string; icon: typeof UserRound }[] = [
@@ -122,7 +122,6 @@ export default function Onboarding() {
   const [region, setRegion] = useState("");
   const [currency, setCurrency] = useState("");
   const [prices, setPrices] = useState<PriceValues>(EMPTY_PRICES);
-  const [api, setApi] = useState({ instagram: "", youtube: "" });
   const [gateway, setGateway] = useState<Session["paymentGateway"]>();
   const [errors, setErrors] = useState<FieldErrors>({});
   const isBiz = role === "business";
@@ -132,6 +131,37 @@ export default function Onboarding() {
   const kinds = priceKindsFor(earning);
   const num = (v: string) => (v ? Number(v) : undefined);
   const priced = (k: PriceKind) => (kinds.includes(k) && !pricesLater ? [num(prices[k].min), num(prices[k].max)] : [undefined, undefined]);
+
+  /** Saves the finished profile (also before leaving to connect Instagram / YouTube). */
+  function saveSession() {
+    const [lo, hi] = priced("video");
+    const [sLo, sHi] = priced("sale");
+    const [vLo, vHi] = priced("views");
+    const parsed = onboardingInput.parse({ role, displayName, handle });
+    update((s) => ({
+      ...s,
+      session: {
+        ...parsed,
+        createdAt: new Date().toISOString(),
+        niches,
+        category: niches[0],
+        lookingFor: isBiz ? lookingFor : niches,
+        earningModels: earning,
+        country: country || undefined,
+        region: region || undefined,
+        currency: currency || DEFAULT_CURRENCY,
+        payPerVideoMin: lo,
+        payPerVideoMax: hi,
+        priceFrom: lo,
+        priceTo: hi,
+        perSaleMin: sLo,
+        perSaleMax: sHi,
+        perThousandMin: vLo,
+        perThousandMax: vHi,
+        paymentGateway: isBiz ? gateway : undefined,
+      },
+    }));
+  }
 
   function next(e: React.FormEvent) {
     e.preventDefault();
@@ -149,39 +179,7 @@ export default function Onboarding() {
       if (bad) return setErrors({ [`pay_${bad}`]: "The minimum should be smaller than the maximum." });
     }
     if (step === 4) {
-      const ig = apiLink.safeParse(api.instagram);
-      const yt = apiLink.safeParse(api.youtube);
-      if (!isBiz && (!ig.success || !yt.success)) return setErrors({ apiInstagram: ig.success ? "" : ig.error.issues[0]!.message, apiYoutube: yt.success ? "" : yt.error.issues[0]!.message });
-      const [lo, hi] = priced("video");
-      const [sLo, sHi] = priced("sale");
-      const [vLo, vHi] = priced("views");
-      const igLink = ig.success ? ig.data : undefined;
-      const ytLink = yt.success ? yt.data : undefined;
-      const parsed = onboardingInput.parse({ role, displayName, handle });
-      update((s) => ({
-        ...s,
-        session: {
-          ...parsed,
-          createdAt: new Date().toISOString(),
-          niches,
-          category: niches[0],
-          lookingFor: isBiz ? lookingFor : niches,
-          earningModels: earning,
-          country: country || undefined,
-          region: region || undefined,
-          currency: currency || DEFAULT_CURRENCY,
-          payPerVideoMin: lo,
-          payPerVideoMax: hi,
-          priceFrom: lo,
-          priceTo: hi,
-          perSaleMin: sLo,
-          perSaleMax: sHi,
-          perThousandMin: vLo,
-          perThousandMax: vHi,
-          socialApi: !isBiz && (igLink || ytLink) ? { instagram: igLink, youtube: ytLink } : undefined,
-          paymentGateway: isBiz ? gateway : undefined,
-        },
-      }));
+      saveSession();
       router.replace("/home");
       return;
     }
@@ -336,7 +334,7 @@ export default function Onboarding() {
               {isBiz ? (
                 <PaymentGatewayConnect value={gateway} onChange={setGateway} />
               ) : (
-                <SocialApiFields value={api} onChange={(v) => { setApi(v); setErrors({}); }} errors={{ instagram: errors.apiInstagram || undefined, youtube: errors.apiYoutube || undefined }} />
+                <SocialConnect value={undefined} onDisconnect={() => {}} onBeforeConnect={saveSession} />
               )}
               <p className="mt-4 text-[12px] text-muted">Optional. You can add this later.</p>
             </>
@@ -345,7 +343,7 @@ export default function Onboarding() {
 
         <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 px-5 py-3 pb-safe backdrop-blur md:static md:mt-8 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
           <Button type="submit" size="lg" className="mx-auto w-full max-w-md md:max-w-none">
-            {step === 4 ? <><Sparkles className="h-5 w-5" /> {(isBiz ? gateway : api.instagram || api.youtube) ? "Show my matches" : "Skip for now"}</> : "Continue"}
+            {step === 4 ? <><Sparkles className="h-5 w-5" /> {isBiz && gateway ? "Show my matches" : "Skip for now"}</> : "Continue"}
           </Button>
         </div>
       </form>

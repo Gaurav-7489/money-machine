@@ -34,8 +34,10 @@ export interface ProfileDetails {
   /** UGC: price per 1,000 views, min to max, in the account currency */
   perThousandMin?: number;
   perThousandMax?: number;
-  /** creators: links to their social media API / insights feed, used to read monthly views */
+  /** @deprecated pasted API links, replaced by socialAccounts */
   socialApi?: { instagram?: string; youtube?: string };
+  /** creators: Instagram / YouTube accounts connected by logging in (OAuth) */
+  socialAccounts?: { instagram?: SocialAccount; youtube?: SocialAccount };
   /** monthly views read from the connected social accounts (only set by a real sync) */
   monthlyViews?: number;
   monthlyViewsAt?: string;
@@ -48,6 +50,14 @@ export interface ProfileDetails {
   x?: string;
   /** public contact email, only shown if the user chooses to add one */
   email?: string;
+}
+
+export interface SocialAccount {
+  /** @handle or channel name */
+  account: string;
+  connectedAt: string;
+  /** views in the 30 days before connecting, when the platform shares them */
+  views?: number;
 }
 
 export interface Session extends ProfileDetails {

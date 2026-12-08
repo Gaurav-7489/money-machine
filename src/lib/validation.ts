@@ -114,11 +114,3 @@ export const profileInput = z
     message: "The minimum should be smaller than the maximum.",
     path: ["perThousandMax"],
   });
-
-/** A link to a social media API / insights endpoint. Must be https. */
-export const apiLink = z
-  .string()
-  .trim()
-  .max(500)
-  .refine((v) => v === "" || /^https:\/\/[^\s]+\.[^\s]+$/i.test(v), "Paste the full https:// link")
-  .transform((v) => v || undefined);

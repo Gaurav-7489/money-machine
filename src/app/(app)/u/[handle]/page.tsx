@@ -63,13 +63,13 @@ export default function PublicProfile({ params }: { params: Promise<{ handle: st
   return (
     <div className="mx-auto max-w-5xl">
       {/* Cover: the world they work in */}
-      <div className="relative -mx-4 aspect-[16/10] overflow-hidden bg-elevated md:mx-0 md:aspect-[21/8] md:rounded-[22px]">
+      <div className="relative -mx-4 -mt-4 aspect-[16/10] overflow-hidden bg-elevated md:mx-0 md:mt-0 md:aspect-[21/8] md:rounded-[22px]">
         <Photo photo={nichePhoto(p.category)} sizes="(min-width: 1024px) 1024px, 100vw" priority decorative />
         <span className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/20" aria-hidden="true" />
-        <Link href={peer ? "/friends" : "/explore"} className="press glass absolute left-3 top-3 inline-flex h-9 items-center gap-1 rounded-full pl-2 pr-3.5 text-[13px] font-medium text-ink" aria-label="Back">
+        <Link href={peer ? "/friends" : "/explore"} className="press glass absolute left-3 top-[calc(env(safe-area-inset-top)+0.75rem)] inline-flex h-9 items-center gap-1 rounded-full pl-2 pr-3.5 text-[13px] font-medium text-ink" aria-label="Back">
           <ChevronLeft className="h-4 w-4" /> {peer ? "Friends" : "Search"}
         </Link>
-        <SampleTag className="glass absolute right-3 top-3 border-transparent text-ink" />
+        <SampleTag className="glass absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] border-transparent text-ink" />
       </div>
 
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">

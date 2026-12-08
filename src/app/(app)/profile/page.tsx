@@ -5,7 +5,7 @@ import { tierOf } from "@/lib/levels";
 import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AtSign, CalendarClock, FileSignature, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
 import { Photo } from "@/components/photo";
 import { nichePhoto } from "@/lib/photos";
@@ -22,10 +22,10 @@ import { useGrowth, useMoney, useMyPrograms } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { achievementLines, medal } from "@/lib/leaderboard";
 import type { Session } from "@/lib/types";
-import { apiLink, fieldErrors, profileInput, type FieldErrors } from "@/lib/validation";
+import { fieldErrors, profileInput, type FieldErrors } from "@/lib/validation";
 import { priceKindsFor } from "@/lib/pricing";
 import { PriceFields } from "@/components/price-fields";
-import { PaymentGatewayConnect, SocialApiFields } from "@/components/connect-accounts";
+import { PaymentGatewayConnect, SocialConnect, viewsFrom } from "@/components/connect-accounts";
 
 type Form = {
   displayName: string;
@@ -87,7 +87,7 @@ function completeness(s: Session) {
     { done: !!(s.instagram || s.youtube || s.x), label: "Add a social media handle" },
     s.role === "business"
       ? { done: !!s.paymentGateway, label: "Connect your payment gateway" }
-      : { done: !!(s.socialApi?.instagram || s.socialApi?.youtube), label: "Connect your social media API" },
+      : { done: !!(s.socialAccounts?.instagram || s.socialAccounts?.youtube), label: "Connect Instagram or YouTube" },
   ];
   return { percent: Math.round((steps.filter((x) => x.done).length / steps.length) * 100), next: steps.find((x) => !x.done) };
 }
@@ -115,7 +115,6 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
   const { toast } = useFeedback();
   const [form, setForm] = useState<Form>(() => toForm(session));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [api, setApi] = useState({ instagram: session.socialApi?.instagram ?? "", youtube: session.socialApi?.youtube ?? "" });
   const [gateway, setGateway] = useState(session.paymentGateway);
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -128,14 +127,11 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
   function save(e: React.FormEvent) {
     e.preventDefault();
     const parsed = profileInput.safeParse(form);
-    const ig = apiLink.safeParse(api.instagram);
-    const yt = apiLink.safeParse(api.youtube);
-    if (!parsed.success || !ig.success || !yt.success) {
-      setErrors({ ...(parsed.success ? {} : fieldErrors(parsed.error)), ...(ig.success ? {} : { apiInstagram: ig.error.issues[0]!.message }), ...(yt.success ? {} : { apiYoutube: yt.error.issues[0]!.message }) });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
       toast("Please fix the highlighted fields.", "error");
       return;
     }
-    const socialApi = ig.data || yt.data ? { instagram: ig.data, youtube: yt.data } : undefined;
     update((s) =>
       s.session
         ? {
@@ -145,7 +141,7 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
               ...parsed.data,
               commissionPercent: undefined,
               perSale: undefined,
-              socialApi: isBiz ? undefined : socialApi,
+              socialApi: undefined,
               paymentGateway: isBiz ? gateway : undefined,
               region: form.region || undefined,
               currency: form.currency || DEFAULT_CURRENCY,
@@ -248,7 +244,17 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
         {isBiz ? (
           <PaymentGatewayConnect value={gateway} onChange={setGateway} />
         ) : (
-          <SocialApiFields value={api} onChange={(v) => { setApi(v); setErrors((x) => ({ ...x, apiInstagram: "", apiYoutube: "" })); }} errors={{ instagram: errors.apiInstagram, youtube: errors.apiYoutube }} />
+          <SocialConnect
+            value={session.socialAccounts}
+            onDisconnect={(p) =>
+              update((s) => {
+                if (!s.session) return s;
+                const socialAccounts = { ...s.session.socialAccounts, [p]: undefined };
+                const views = viewsFrom(socialAccounts);
+                return { ...s, session: { ...s.session, socialAccounts, monthlyViews: views, monthlyViewsAt: views === undefined ? undefined : s.session.monthlyViewsAt } };
+              })
+            }
+          />
         )}
       </section>
 
@@ -261,16 +267,49 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
 }
 
 export default function Profile() {
-  const { session, posts, following, reposts, contracts, achievements, reset } = useStore();
+  const { session, posts, following, reposts, contracts, achievements, reset, update } = useStore();
   const { summary } = useMoney();
   const growth = useGrowth();
   const programs = useMyPrograms();
   const { level } = useMyLevel();
   const feed = useFeed();
   const router = useRouter();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"posts" | "reposts">("posts");
+
+  // Back from "Connect Instagram / YouTube": save the account and its views.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const provider = q.get("social");
+    const err = q.get("social_error");
+    if (!provider && !err) return;
+    window.history.replaceState(null, "", "/profile");
+    const NAMES: Record<string, string> = { instagram: "Instagram", youtube: "YouTube" };
+    if (err) {
+      const [p, why] = err.split(":");
+      const name = NAMES[p ?? ""] ?? "That account";
+      const text: Record<string, string> = {
+        setup: `${name} connect isn't switched on yet. It needs the app keys set up first.`,
+        cancelled: `${name} wasn't connected.`,
+        expired: `The ${name} login took too long. Please try again.`,
+        failed: name === "Instagram" ? "Couldn't connect Instagram. It needs a Business or Creator account." : `Couldn't connect ${name}. Please try again.`,
+      };
+      toast(text[why ?? ""] ?? `Couldn't connect ${name}.`, "error");
+      return;
+    }
+    if (provider !== "instagram" && provider !== "youtube") return;
+    const raw = q.get("views");
+    const views = raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : undefined;
+    const account = (q.get("account") ?? "").slice(0, 80);
+    update((s) => {
+      if (!s.session) return s;
+      const socialAccounts = { ...s.session.socialAccounts, [provider]: { account, connectedAt: new Date().toISOString(), views } };
+      const total = viewsFrom(socialAccounts);
+      return { ...s, session: { ...s.session, socialAccounts, socialApi: undefined, monthlyViews: total, monthlyViewsAt: total === undefined ? undefined : new Date().toISOString() } };
+    });
+    toast(`${NAMES[provider]} connected`);
+  }, [update, toast]);
 
   if (!session) return null;
   const myPosts = posts.filter((p) => p.authorHandle === session.handle);
@@ -306,7 +345,7 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="relative -mx-4 aspect-[16/9] overflow-hidden bg-elevated md:mx-0 md:aspect-[21/7] md:rounded-[22px]">
+      <div className="relative -mx-4 -mt-4 aspect-[16/9] overflow-hidden bg-elevated md:mx-0 md:mt-0 md:aspect-[21/7] md:rounded-[22px]">
         <MediaImage id={session.coverId} alt="Your cover photo" className="absolute inset-0 h-full w-full" fallback={<Photo photo={nichePhoto(session.niches?.[0] ?? session.category)} sizes="(min-width: 1024px) 1024px, 100vw" priority decorative />} />
         <span className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/15" aria-hidden="true" />
       </div>
@@ -351,8 +390,8 @@ export default function Profile() {
               )
             ) : session.monthlyViews !== undefined ? (
               <><Eye className="h-4 w-4 text-brand-700" /> <span><span className="font-semibold tabular-nums">{formatCompact(session.monthlyViews)}</span> monthly views</span></>
-            ) : session.socialApi?.instagram || session.socialApi?.youtube ? (
-              <><Eye className="h-4 w-4 text-muted" /> <span className="text-muted">Social media connected. Your monthly views show here after the first sync.</span></>
+            ) : session.socialAccounts?.instagram || session.socialAccounts?.youtube ? (
+              <><Eye className="h-4 w-4 text-muted" /> <span className="text-muted">Connected as {[session.socialAccounts.instagram?.account, session.socialAccounts.youtube?.account].filter(Boolean).join(" · ")}. Views show once the platform shares them.</span></>
             ) : (
               <><Eye className="h-4 w-4 text-muted" /> <button onClick={() => setEditing(true)} className="link-draw font-medium">Connect your social media to show monthly views</button></>
             )}
@@ -366,7 +405,7 @@ export default function Profile() {
             <Button variant="secondary" size="lg" onClick={() => setEditing(true)}>
               <Pencil className="h-4 w-4" /> Edit Profile
             </Button>
-            <Button variant="ghost" size="lg" className="text-danger" onClick={signOut}>
+            <Button variant="ghost" size="lg" className="!bg-danger !text-on-danger hover:opacity-90" onClick={signOut}>
               <LogOut className="h-4 w-4" /> Log out
             </Button>
           </div>
