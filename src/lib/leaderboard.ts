@@ -130,13 +130,11 @@ export function periodLabel(p: Period): string {
     : mid.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-/** Achievements grouped for the profile: "Top 1 monthly: 🥇 x3". Only ranks 1-3. */
-export function achievementLines(list: { rank: number; period: LeaderboardPeriod }[]) {
-  const lines: { rank: number; period: LeaderboardPeriod; count: number }[] = [];
-  for (const period of ["monthly", "daily"] as const)
-    for (const rank of [1, 2, 3]) {
-      const count = list.filter((a) => a.rank === rank && a.period === period).length;
-      if (count) lines.push({ rank, period, count });
-    }
-  return lines;
+/** Medals for the profile's Achievements card: how many 1st, 2nd and 3rd places, daily and monthly. */
+export function medalCounts(list: { rank: number; period: LeaderboardPeriod }[]): Record<LeaderboardPeriod, [number, number, number]> {
+  const count = (period: LeaderboardPeriod, rank: number) => list.filter((a) => a.rank === rank && a.period === period).length;
+  return {
+    daily: [count("daily", 1), count("daily", 2), count("daily", 3)],
+    monthly: [count("monthly", 1), count("monthly", 2), count("monthly", 3)],
+  };
 }

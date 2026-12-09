@@ -69,6 +69,8 @@ Typing `JANNATFREE` in the code box at checkout gives full access with nothing t
 ## Badge levels and affiliate payments
 
 - Levels 1–30 come from the lifetime total earned (creators) or spent (businesses), from $5,000 (Level 1) to $12,000,000 (Level 30). Amounts live in `src/lib/levels.ts`; badge art in `public/badges/`.
+- The level shows only on profiles: the photo sits in the middle of the badge art, on a backdrop in the tier's colours (no cover photos). Posts, comments and DMs show the plain photo; Diamond and up get a light run-through on their posts and Ethereal a royal banner the same height as any post header. Anyone can switch their badge off on the Badges page.
+- Profiles show Achievements: medals for daily and monthly top-3 finishes in the Top 10.
 - Affiliate payments (Affiliates → Payments) show the commission owed per creator (business side) and per brand folder (creator side). Sales are recorded by the business for now. Syncing them automatically from each business's payment gateway, and showing the same ledger on both people's devices, needs a server database and the gateway's API. That is the next backend step.
 
 ## Connect Instagram and YouTube (creators)

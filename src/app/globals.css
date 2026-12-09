@@ -445,16 +445,58 @@ dialog.menu-overlay[open] .menu-item { animation: fade-up 0.6s var(--ease-out-ex
 @media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } .medal-in { animation: none; } }
 
 /* Badge levels: metallic rings, the Ethereal banner and a light that runs across once */
-.lvl-ring { background: var(--lvl-ring); padding: var(--lvl-pad, 2.5px); border-radius: 9999px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px var(--lvl-glow, transparent); }
-.lvl-silver { --lvl-ring: conic-gradient(from 210deg, #f4f5f7, #9aa1ab, #ffffff, #7d848e, #e8eaee, #9aa1ab, #f4f5f7); --lvl-chip: linear-gradient(135deg, #eef0f3, #9aa1ab); --lvl-chip-fg: #1f2933; }
-.lvl-copper { --lvl-ring: conic-gradient(from 210deg, #f6c7a6, #a8572e, #ffd9bf, #8a4421, #e6a47c, #a8572e, #f6c7a6); --lvl-chip: linear-gradient(135deg, #f0b48c, #9a4c26); --lvl-chip-fg: #fff; }
-.lvl-gold { --lvl-ring: conic-gradient(from 210deg, #fff1b8, #c8901c, #fff6d6, #9c6a0c, #f5cd5a, #c8901c, #fff1b8); --lvl-chip: linear-gradient(135deg, #ffe58a, #c08412); --lvl-chip-fg: #3d2a00; --lvl-glow: rgb(234 179 8 / 0.35); }
-.lvl-diamond { --lvl-ring: conic-gradient(from 210deg, #ffffff, #93c5fd, #e0e7ff, #6366f1, #bae6fd, #a5b4fc, #ffffff); --lvl-chip: linear-gradient(135deg, #e0f2fe, #6366f1); --lvl-chip-fg: #fff; --lvl-glow: rgb(99 102 241 / 0.45); --lvl-pad: 3px; --lvl-sweep: rgb(191 219 254 / 0.75); }
-.lvl-fenix { --lvl-ring: conic-gradient(from 210deg, #fde68a, #f97316, #fff7ed, #dc2626, #fbbf24, #ea580c, #fde68a); --lvl-chip: linear-gradient(135deg, #fbbf24, #dc2626); --lvl-chip-fg: #fff; --lvl-glow: rgb(249 115 22 / 0.5); --lvl-pad: 3px; --lvl-sweep: rgb(254 215 170 / 0.8); }
-.lvl-ethereal { --lvl-ring: conic-gradient(from 210deg, #fde68a, #a855f7, #fff7ed, #d4a017, #c084fc, #7c3aed, #fde68a); --lvl-chip: linear-gradient(135deg, #f5d36b, #7c3aed); --lvl-chip-fg: #fff; --lvl-glow: rgb(168 85 247 / 0.55); --lvl-pad: 3px; --lvl-sweep: rgb(255 240 200 / 0.9); }
-.lvl-chip { background: var(--lvl-chip); color: var(--lvl-chip-fg); }
-.lvl-banner { background: linear-gradient(100deg, #4c1d95 0%, #7e22ce 45%, #a855f7 75%, #6d28d9 100%); box-shadow: inset 0 0 0 1px rgb(253 230 138 / 0.55), 0 6px 24px rgb(124 58 237 / 0.35); }
-@keyframes lvl-sweep { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(320%) skewX(-20deg); } }
+/* Tier palettes: chip (level pill), photo rim, aura glow and the profile backdrop. */
+.lvl-silver { --lvl-chip: linear-gradient(135deg, #ffffff, #c7ccd4 40%, #8b929c 70%, #e5e7eb); --lvl-chip-fg: #1f2933; --lvl-rim: conic-gradient(from 200deg, #ffffff, #8b929c, #f4f5f7, #6b7280, #e5e7eb, #ffffff); --lvl-glow: rgb(226 232 240 / 0.55);
+  --lvl-hero: radial-gradient(60% 55% at 50% 52%, rgb(255 255 255 / 0.28), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(148 163 184 / 0.45), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(71 85 105 / 0.6), transparent 60%), linear-gradient(160deg, #1b1e24, #3a4049 48%, #121418); }
+.lvl-copper { --lvl-chip: linear-gradient(135deg, #ffe0c8, #d98b5b 40%, #8a4421 75%, #f0b48c); --lvl-chip-fg: #2b1205; --lvl-rim: conic-gradient(from 200deg, #ffd9bf, #8a4421, #f6c7a6, #6b3417, #e6a47c, #ffd9bf); --lvl-glow: rgb(240 160 110 / 0.55);
+  --lvl-hero: radial-gradient(60% 55% at 50% 52%, rgb(255 190 140 / 0.35), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(180 83 9 / 0.45), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(124 45 18 / 0.7), transparent 60%), linear-gradient(160deg, #1f0d05, #5a2a12 48%, #170903); }
+.lvl-gold { --lvl-chip: linear-gradient(135deg, #fff6d6, #f5cd5a 35%, #b8860b 70%, #ffe58a); --lvl-chip-fg: #3d2a00; --lvl-rim: conic-gradient(from 200deg, #fff6d6, #b8860b, #fde68a, #8a5a00, #f5cd5a, #fff6d6); --lvl-glow: rgb(250 204 21 / 0.55);
+  --lvl-hero: radial-gradient(60% 55% at 50% 55%, rgb(253 224 71 / 0.38), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(202 138 4 / 0.45), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(113 63 18 / 0.75), transparent 60%), linear-gradient(160deg, #1c1303, #4a3307 48%, #130c01); }
+.lvl-diamond { --lvl-chip: linear-gradient(135deg, #f0f9ff, #93c5fd 35%, #6366f1 70%, #e0e7ff); --lvl-chip-fg: #fff; --lvl-rim: conic-gradient(from 200deg, #ffffff, #93c5fd, #e0e7ff, #6366f1, #bae6fd, #ffffff); --lvl-glow: rgb(147 197 253 / 0.6); --lvl-sweep: rgb(191 219 254 / 0.75);
+  --lvl-hero: radial-gradient(60% 55% at 50% 50%, rgb(186 230 253 / 0.4), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(99 102 241 / 0.5), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(30 58 138 / 0.8), transparent 60%), linear-gradient(160deg, #070b22, #1e2a6b 48%, #050817); }
+.lvl-fenix { --lvl-chip: linear-gradient(135deg, #fef3c7, #fbbf24 30%, #ea580c 65%, #b91c1c); --lvl-chip-fg: #fff; --lvl-rim: conic-gradient(from 200deg, #fde68a, #ea580c, #fff7ed, #b91c1c, #fbbf24, #fde68a); --lvl-glow: rgb(249 115 22 / 0.6); --lvl-sweep: rgb(254 215 170 / 0.8);
+  --lvl-hero: radial-gradient(60% 55% at 50% 58%, rgb(251 146 60 / 0.5), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(220 38 38 / 0.45), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(154 52 18 / 0.75), transparent 60%), linear-gradient(160deg, #1f0603, #5c1a07 48%, #140302); }
+.lvl-ethereal { --lvl-chip: linear-gradient(135deg, #fff3c4, #f5c542 30%, #a855f7 65%, #4c1d95); --lvl-chip-fg: #fff; --lvl-rim: conic-gradient(from 200deg, #fde68a, #a855f7, #fff7ed, #d4a017, #c084fc, #fde68a); --lvl-glow: rgb(192 132 252 / 0.6); --lvl-sweep: rgb(255 240 200 / 0.9);
+  --lvl-hero: radial-gradient(55% 50% at 50% 60%, rgb(251 191 36 / 0.42), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgb(217 70 239 / 0.45), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgb(79 70 229 / 0.6), transparent 60%), linear-gradient(160deg, #140628, #3b0f6e 48%, #0d0420); }
+.lvl-chip { background: var(--lvl-chip); color: var(--lvl-chip-fg); text-shadow: 0 1px 0 rgb(0 0 0 / 0.12); }
+
+/* Profile photo set inside the badge art. */
+.lvl-photo { background: var(--lvl-rim); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 0 18px var(--lvl-glow); }
+.lvl-aura { position: absolute; inset: -12% -8%; border-radius: 9999px; background: radial-gradient(closest-side, var(--lvl-glow), transparent 75%); filter: blur(6px); pointer-events: none; }
+
+/* Ethereal header banner: layered violet, gold light and a gilded edge. Same height as any header. */
+.lvl-banner {
+  background:
+    radial-gradient(110% 160% at 100% 50%, rgb(251 191 36 / 0.55) 0%, rgb(251 191 36 / 0.12) 30%, transparent 46%),
+    radial-gradient(70% 140% at 0% 0%, rgb(232 121 249 / 0.4), transparent 60%),
+    radial-gradient(60% 120% at 45% 130%, rgb(99 102 241 / 0.55), transparent 65%),
+    linear-gradient(105deg, #1c0838 0%, #3a0d6b 30%, #5b21b6 58%, #3b0764 82%, #220c44 100%);
+  box-shadow: inset 0 1px 0 rgb(255 236 179 / 0.6), inset 0 -1px 0 rgb(161 98 7 / 0.6), inset 0 0 0 1px rgb(250 204 21 / 0.4), 0 4px 16px rgb(76 29 149 / 0.35);
+}
+/* Twinkling flecks of gold, used on the banner and the profile backdrop. */
+.lvl-sparkle { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0.85;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 30%, rgb(255 244 214), transparent),
+    radial-gradient(1px 1px at 28% 75%, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 47% 18%, rgb(253 230 138), transparent),
+    radial-gradient(1px 1px at 63% 82%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(2px 2px at 78% 22%, rgb(253 230 138), transparent),
+    radial-gradient(1px 1px at 90% 70%, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 36% 48%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1px 1px at 70% 50%, rgb(255 244 214 / 0.8), transparent);
+  animation: lvl-twinkle 4s ease-in-out infinite alternate; }
+@keyframes lvl-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* Profile top: the tier's colours with light rays behind the badge. */
+.lvl-hero { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(180deg, var(--color-elevated), var(--color-canvas)); }
+.lvl-hero-on { background: var(--lvl-hero); color: #fff; }
+.lvl-hero-on::after { content: ""; position: absolute; inset: auto 0 0 0; height: 18%; background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.25)); pointer-events: none; z-index: -1; }
+.lvl-rays { position: absolute; inset: -30%; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgb(255 255 255 / 0.07) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 75%); mask-image: radial-gradient(closest-side, #000 20%, transparent 75%);
+  animation: lvl-spin 60s linear infinite; }
+@keyframes lvl-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lvl-rays, .lvl-sparkle { animation: none; } }
 .lvl-sweep { position: relative; overflow: hidden; isolation: isolate; }
 .lvl-sweep::after { content: ""; position: absolute; inset: -20% auto -20% 0; width: 35%; background: linear-gradient(90deg, transparent, var(--lvl-sweep, rgb(255 255 255 / 0.7)), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; z-index: 1; }
 .lvl-sweep[data-swept="run"]::after { animation: lvl-sweep 1.4s cubic-bezier(.4,0,.2,1) 1 both; }

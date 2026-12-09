@@ -22,7 +22,7 @@ export const TONES: Record<Tone, { bg: string; fg: string; soft: string }> = {
   lime: { bg: "from-lime-200 via-emerald-100 to-teal-50", fg: "text-lime-600", soft: "bg-lime-50 text-lime-700" },
 };
 
-const SIZES = { xs: "h-7 w-7 text-[10px]", sm: "h-9 w-9 text-xs", md: "h-11 w-11 text-sm", lg: "h-16 w-16 text-lg", xl: "h-24 w-24 text-2xl" };
+const SIZES = { xs: "h-7 w-7 text-[10px]", sm: "h-9 w-9 text-xs", md: "h-11 w-11 text-sm", lg: "h-16 w-16 text-lg", xl: "h-24 w-24 text-2xl", fill: "h-full w-full text-[clamp(1.25rem,8cqw,2.5rem)]" };
 
 export function Avatar({
   name,

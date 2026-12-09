@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { ChevronRight, Lock, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui";
-import { LevelAvatar, useMyLevel } from "@/components/level-badge";
-import { LEVEL_AMOUNTS, TIERS, levelArt, tierOf } from "@/lib/levels";
+import { BadgeAvatar, ProfileHero, useMyLevel } from "@/components/level-badge";
+import { LEVEL_AMOUNTS, TIERS, frameArt, tierOf } from "@/lib/levels";
 import { formatMoney } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
 const usd = (v: number) => formatMoney(v, "USD");
 
 export default function Badges() {
-  const { session } = useStore();
-  const { level, next, toNext, progress, total } = useMyLevel();
+  const { session, update } = useStore();
+  const { level, next, toNext, progress, total, hidden } = useMyLevel();
   if (!session) return null;
   const isBiz = session.role === "business";
   const verb = isBiz ? "spent" : "earned";
@@ -21,21 +21,37 @@ export default function Badges() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Badges" back="/profile" />
 
-      <section className="flex items-center gap-5 border-b border-line pb-7" aria-label="Your level">
-        <LevelAvatar level={level} name={session.displayName} tone={isBiz ? "violet" : "rose"} size="xl" square={isBiz} photoId={session.avatarId} />
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-muted">{level ? `${tierOf(level).name} · ${tierOf(level).motto}` : "No badge yet"}</p>
+      <ProfileHero level={level} className="rounded-[22px] px-4 pb-6 pt-8">
+        <div className="flex flex-col items-center text-center">
+          <BadgeAvatar level={level} name={session.displayName} tone={isBiz ? "violet" : "rose"} square={isBiz} photoId={session.avatarId} className={level ? "w-56" : ""} />
+          <p className={`mt-3 text-[13px] ${level ? "text-white/75" : "text-muted"}`}>{level ? `${tierOf(level).name} · ${tierOf(level).motto}` : "No badge yet"}</p>
           <p className="font-display mt-0.5 text-xl font-semibold">{level ? `Level ${level}` : "Level 1 starts at $5,000"}</p>
-          <p className="mt-1 text-[14px] text-muted">
+          <p className={`mt-1 text-[14px] ${level ? "text-white/75" : "text-muted"}`}>
             {usd(total)} {verb} through Money Machine{next ? ` · ${usd(toNext)} to Level ${next}` : " · Top level reached"}
           </p>
           {next && (
-            <div className="mt-3 h-1.5 max-w-xs overflow-hidden rounded-full bg-elevated" role="progressbar" aria-label={`Progress to Level ${next}`} aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className={`mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full ${level ? "bg-white/20" : "bg-elevated"}`} role="progressbar" aria-label={`Progress to Level ${next}`} aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full origin-left rounded-full bg-signal animate-[grow-x_0.9s_var(--ease-out-expo)_both]" style={{ width: `${Math.max(3, progress * 100)}%` }} />
             </div>
           )}
         </div>
-      </section>
+      </ProfileHero>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={!hidden}
+        onClick={() => update((s) => ({ ...s, hideBadge: !s.hideBadge }))}
+        className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-line p-4 text-left hover:border-brand-300"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Show my badge</span>
+          <span className="block text-[13px] text-muted">{hidden ? "Off: your profile shows just your photo, with no level or tier colours." : "On: your level and badge show when people open your profile."}</span>
+        </span>
+        <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${hidden ? "bg-line" : "bg-brand-600"}`} aria-hidden="true">
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[left] ${hidden ? "left-1" : "left-6"}`} />
+        </span>
+      </button>
 
       {isBiz && !session.paymentGateway && (
         <Link href="/profile" className="mt-6 flex items-center gap-3 rounded-2xl border border-line p-4 text-[14px] hover:border-brand-300">
@@ -46,7 +62,7 @@ export default function Badges() {
       )}
 
       <p className="mt-6 text-[14px] text-muted">
-        Levels are cumulative lifetime amounts: total money {isBiz ? "spent (business owners)" : "earned (content creators)"} through Money Machine. Your badge shows around your photo everywhere you post, comment and message. From Diamond, a light runs across your posts once; Ethereal gets the full banner.
+        Levels are cumulative lifetime amounts: total money {isBiz ? "spent (business owners)" : "earned (content creators)"} through Money Machine. Your badge and level show when someone opens your profile, with your photo in the middle of the badge. In the feed, from Diamond a light runs across your posts once, and Ethereal posts get the royal banner.
       </p>
 
       <div className="mt-6 overflow-hidden rounded-[22px] bg-[#0b0a12] p-4 text-white md:p-6">
@@ -62,7 +78,7 @@ export default function Badges() {
                 return (
                   <li key={n} className={`relative flex flex-col items-center rounded-2xl p-2 text-center ${current ? "bg-white/10 ring-1 ring-amber-300/70" : ""}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={levelArt(n).replace("level-", "frame-")} alt={`Level ${n} badge`} loading="lazy" className={`aspect-square w-full max-w-[120px] object-contain ${reached ? "" : "opacity-55 saturate-50"}`} />
+                    <img src={frameArt(n)} alt={`Level ${n} badge`} loading="lazy" className={`aspect-square w-full max-w-[120px] object-contain ${reached ? "" : "opacity-55 saturate-50"}`} />
                     <p className="mt-1 text-[12px] font-extrabold tracking-wide">LEVEL {n}</p>
                     <p className="text-[12px] tabular-nums text-white/70">{usd(LEVEL_AMOUNTS[n - 1]!)}</p>
                     {!reached && <Lock className="absolute right-2 top-2 h-3.5 w-3.5 text-white/45" aria-label="Not reached yet" />}

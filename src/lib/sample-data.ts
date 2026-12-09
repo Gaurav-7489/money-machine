@@ -46,6 +46,8 @@ export interface Profile {
   email?: string;
   /** sample badge level (1–30) so the preview shows every badge style; real accounts get theirs from tracked money */
   sampleLevel?: number;
+  /** sample top-3 medals from the Top 10: counts of 1st, 2nd, 3rd place */
+  sampleMedals?: MedalCounts;
   /** system accounts never show in Search */
   system?: "admin" | "owner";
 }
@@ -105,6 +107,20 @@ export const SEARCHABLE_PROFILES = SAMPLE_PROFILES.filter((p) => !p.system);
 /** Sample badge levels: one of every tier, for the preview. */
 const SAMPLE_LEVELS: Record<string, number> = { "aanya.creates": 27, "zoya.glam": 23, "arjun.tech": 18, glowhabit: 17, "velvet.beauty": 12, "sana.skin": 14, fitlife: 8, "meera.home": 7, "kavya.fit": 3, "rohitvlogs": 2, "lumen.audio": 21 };
 for (const p of SAMPLE_PROFILES) if (SAMPLE_LEVELS[p.handle]) p.sampleLevel = SAMPLE_LEVELS[p.handle];
+
+/** Top-3 finishes per period: [1st, 2nd, 3rd]. */
+export type MedalCounts = { daily: [number, number, number]; monthly: [number, number, number] };
+/** Sample medals so profiles show the Achievements card. */
+const SAMPLE_MEDALS: Record<string, MedalCounts> = {
+  "aanya.creates": { daily: [6, 3, 2], monthly: [2, 1, 0] },
+  "zoya.glam": { daily: [4, 5, 1], monthly: [1, 1, 1] },
+  "arjun.tech": { daily: [2, 3, 4], monthly: [0, 1, 1] },
+  "lumen.audio": { daily: [3, 1, 2], monthly: [1, 0, 0] },
+  glowhabit: { daily: [1, 2, 3], monthly: [0, 0, 1] },
+  "sana.skin": { daily: [0, 1, 2], monthly: [0, 0, 0] },
+  "velvet.beauty": { daily: [0, 0, 1], monthly: [0, 0, 0] },
+};
+for (const p of SAMPLE_PROFILES) if (SAMPLE_MEDALS[p.handle]) p.sampleMedals = SAMPLE_MEDALS[p.handle];
 
 export function profileByHandle(handle: string): Profile | undefined {
   return SAMPLE_PROFILES.find((p) => p.handle === handle);

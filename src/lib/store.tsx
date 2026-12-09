@@ -60,6 +60,8 @@ interface StoreState {
   threadFolders: Record<string, string>;
   /** creators: hide the "approx $ worth of offers" amount */
   hideOfferWorth: boolean;
+  /** hide your own badge level everywhere (profile, banner, light run-through) */
+  hideBadge: boolean;
   /** messages and screenshots saved from DMs */
   contracts: Contract[];
   /** top-3 leaderboard finishes (daily and monthly) */
@@ -101,6 +103,7 @@ const EMPTY: StoreState = {
   checkoutSessionId: null,
   threadFolders: {},
   hideOfferWorth: false,
+  hideBadge: false,
   contracts: [],
   achievements: [],
   affiliateSales: [],

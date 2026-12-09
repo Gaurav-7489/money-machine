@@ -6,7 +6,7 @@ import { SAMPLE_POSTS, profileByHandle, type Tone } from "./sample-data";
 import { useStore } from "./store";
 
 export function useFeed(): FeedPost[] {
-  const { posts, session } = useStore();
+  const { posts, session, blockedProfiles } = useStore();
   return useMemo(() => {
     const mine: FeedPost[] = posts.map((p) => ({
       id: p.id,
@@ -28,10 +28,11 @@ export function useFeed(): FeedPost[] {
       comments: 0,
       reposts: 0,
     }));
-    const samples: FeedPost[] = SAMPLE_POSTS.map((p) => {
+    // Posts from people you blocked don't show anywhere.
+    const samples: FeedPost[] = SAMPLE_POSTS.filter((p) => !blockedProfiles.includes(p.authorHandle)).map((p) => {
       const prof = profileByHandle(p.authorHandle)!;
       return { ...p, authorName: prof.name, authorTone: prof.tone, verified: prof.verified, authorKind: prof.kind };
     });
     return [...mine, ...samples].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [posts, session]);
+  }, [posts, session, blockedProfiles]);
 }

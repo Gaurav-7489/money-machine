@@ -1,26 +1,25 @@
 "use client";
 
-import { LevelAvatar, useMyLevel } from "@/components/level-badge";
+import { BadgeAvatar, ProfileHero, useMyLevel } from "@/components/level-badge";
+import { AchievementsCard } from "@/components/achievements-card";
 import { tierOf } from "@/lib/levels";
 import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AtSign, CalendarClock, FileSignature, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
-import { Photo } from "@/components/photo";
-import { nichePhoto } from "@/lib/photos";
 import { Avatar, TONES } from "@/components/art";
 import { useFeedback } from "@/components/feedback";
 import { PostCard } from "@/components/feed/post-card";
 import { Button, EmptyState, Field, Sheet, inputCls, selectCls } from "@/components/ui";
 import { EARNING_MODELS, NICHES, earningLabel } from "@/lib/catalog";
 import { LocationPicker } from "@/components/location-picker";
-import { ImageSlot, MediaImage } from "@/components/image-slot";
+import { ImageSlot } from "@/components/image-slot";
 import { DEFAULT_CURRENCY, currencySymbol, formatCompact, formatMoney } from "@/lib/format";
 import { useFeed } from "@/lib/feed";
 import { useGrowth, useMoney, useMyPrograms } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
-import { achievementLines, medal } from "@/lib/leaderboard";
+import { medalCounts } from "@/lib/leaderboard";
 import type { Session } from "@/lib/types";
 import { fieldErrors, profileInput, type FieldErrors } from "@/lib/validation";
 import { priceKindsFor } from "@/lib/pricing";
@@ -160,7 +159,7 @@ function EditProfile({ session, onDone }: { session: Session; onDone: () => void
     <form onSubmit={save} className="space-y-5" noValidate>
       <section className="space-y-4">
         <ImageSlot label="Profile photo" round id={session.avatarId} onChange={(id) => update((s) => (s.session ? { ...s, session: { ...s.session, avatarId: id } } : s))} />
-        <ImageSlot label="Cover photo" id={session.coverId} onChange={(id) => update((s) => (s.session ? { ...s, session: { ...s.session, coverId: id } } : s))} />
+        <p className="text-[12px] text-muted">Your photo sits in the middle of your badge at the top of your profile.</p>
       </section>
       <section className="space-y-4 border-t border-line pt-4">
         <h3 className="text-sm font-bold">About you</h3>
@@ -271,7 +270,7 @@ export default function Profile() {
   const { summary } = useMoney();
   const growth = useGrowth();
   const programs = useMyPrograms();
-  const { level } = useMyLevel();
+  const { level, shown, hidden } = useMyLevel();
   const feed = useFeed();
   const router = useRouter();
   const { confirm, toast } = useFeedback();
@@ -335,7 +334,7 @@ export default function Profile() {
       ? { href: "/money", label: "Profit", value: `${growth.profit < 0 ? "−" : ""}${money(Math.abs(growth.profit))}`, icon: Rocket }
       : { href: "/money", label: "Earned", value: money(summary.total), icon: Wallet },
     { href: "/affiliates", label: isBiz ? "Programs running" : "Programs joined", value: String(programs.length), icon: Link2 },
-    { href: "/badges", label: "Badge level", value: level ? `LV ${level} · ${tierOf(level).name}` : "Not yet", icon: Star },
+    { href: "/badges", label: hidden ? "Badge (hidden)" : "Badge level", value: level ? `Level ${level} · ${tierOf(level).name}` : "Not yet", icon: Star },
   ];
   const socials = [
     ["Instagram", session.instagram],
@@ -345,17 +344,21 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="relative -mx-4 -mt-4 aspect-[16/9] overflow-hidden bg-elevated md:mx-0 md:mt-0 md:aspect-[21/7] md:rounded-[22px]">
-        <MediaImage id={session.coverId} alt="Your cover photo" className="absolute inset-0 h-full w-full" fallback={<Photo photo={nichePhoto(session.niches?.[0] ?? session.category)} sizes="(min-width: 1024px) 1024px, 100vw" priority decorative />} />
-        <span className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/15" aria-hidden="true" />
-      </div>
+      {/* Top: your badge with your photo in the middle, on your tier's colours */}
+      <ProfileHero level={shown} className="-mx-4 -mt-4 px-4 pb-8 pt-[calc(env(safe-area-inset-top)+2.5rem)] md:mx-0 md:mt-0 md:rounded-[22px] md:pt-12">
+        <div className="flex flex-col items-center">
+          <BadgeAvatar level={shown} name={session.displayName} tone={isBiz ? "violet" : "rose"} square={isBiz} photoId={session.avatarId} className={shown ? "w-60 md:w-72" : ""} />
+          {shown > 0 ? (
+            <Link href="/badges" className="mt-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-white/75 hover:text-white">{tierOf(shown).name} tier · {tierOf(shown).motto}</Link>
+          ) : (
+            <Link href="/badges" className="link-draw mt-3 text-[13px] font-medium text-muted">{level ? "Your badge is hidden" : "Your first badge comes at $5,000"}</Link>
+          )}
+        </div>
+      </ProfileHero>
 
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <section className="md:col-span-7" aria-label="About you">
-          <span className="relative z-10 -mt-10 inline-block rounded-full bg-canvas p-1.5 md:-mt-12" style={{ borderRadius: isBiz ? "30%" : undefined }}>
-            <LevelAvatar level={level} name={session.displayName} tone={isBiz ? "violet" : "rose"} size="xl" square={isBiz} photoId={session.avatarId} />
-          </span>
-          <h1 className="mt-4 text-xl font-bold tracking-tight">{session.displayName}</h1>
+          <h1 className="mt-6 text-xl font-bold tracking-tight">{session.displayName}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
             <span>@{session.handle}</span>
             <span className="rounded-full border border-line px-2 py-px text-[12px] font-medium text-ink">{isBiz ? "Business" : "Creator"}</span>
@@ -425,19 +428,7 @@ export default function Profile() {
             </section>
           )}
 
-          {achievements.length > 0 && (
-            <section className="rounded-[var(--radius-card)] border border-amber-300/70 bg-gradient-to-br from-amber-50 to-yellow-50 p-4 dark:border-amber-400/30 dark:from-amber-500/10 dark:to-transparent" aria-label="Achievements">
-              <h2 className="flex items-center gap-1.5 text-[14px] font-bold">🏆 Achievements</h2>
-              <ul className="mt-2 space-y-1.5">
-                {achievementLines(achievements).map((l) => (
-                  <li key={`${l.period}${l.rank}`} className="flex items-center justify-between text-[15px]">
-                    <span className="font-medium">Top {l.rank} {l.period}</span>
-                    <span className="font-bold tabular-nums">{medal(l.rank)} x{l.count}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <AchievementsCard counts={medalCounts(achievements)} empty="Finish in the top 3 of the daily or monthly Top 10 to win a medal. They show here for everyone to see." />
 
           <section className="border-t border-line pt-3">
             <h2 className="font-text text-[14px] font-semibold">Your numbers</h2>

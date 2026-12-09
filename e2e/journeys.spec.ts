@@ -87,18 +87,20 @@ test("business: matched creators, match levels, select all and bulk DM once ever
   await expect(page.getByText(/Your next bulk DM unlocks in 10 days/)).toBeVisible();
 });
 
-test("profile: star and remove from search results", async ({ page }) => {
+test("profile: block hides them from search, unblock brings them back; medals show", async ({ page }) => {
   await onboard(page, "Business");
-  await page.goto("/u/kavya.fit");
-  await page.getByRole("button", { name: "Star Kavya Fit" }).click();
-  await expect(page.getByText("Kavya Fit starred ⭐")).toBeVisible();
-  await page.getByRole("button", { name: "Remove Kavya Fit from search" }).click();
+  await page.goto("/u/aanya.creates");
+  await expect(page.getByText("LEVEL 27")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Achievements/ })).toBeVisible();
+  await page.getByRole("button", { name: "Block" }).click();
+  await page.getByRole("button", { name: "Block", exact: true }).last().click();
+  await expect(page.getByText("Aanya Mehra is blocked")).toBeVisible();
   await page.goto("/explore");
-  await expect(page.getByRole("link", { name: /Kavya Fit/ })).toHaveCount(0);
-  await page.getByRole("button", { name: /Restore 1 removed profile/ }).click();
-  await expect(page.getByRole("link", { name: /Kavya Fit/ })).toBeVisible();
-  await page.goto("/saved");
-  await expect(page.getByText("Kavya Fit")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Aanya Mehra/ })).toHaveCount(0);
+  await page.goto("/u/aanya.creates");
+  await page.getByRole("button", { name: "Unblock" }).click();
+  await page.goto("/explore");
+  await expect(page.getByRole("link", { name: /Aanya Mehra/ }).first()).toBeVisible();
 });
 
 test("opportunities can be searched", async ({ page }) => {
@@ -255,12 +257,11 @@ test("business sees profit, not earnings; creator sees earnings", async ({ page 
   await expect(page.getByText("$3,000").first()).toBeVisible();
 });
 
-test("public profile: DM, add friend, star", async ({ page }) => {
+test("public profile: DM, add friend", async ({ page }) => {
   await onboard(page);
   await page.goto("/u/kavya.fit");
   await expect(page.getByRole("heading", { name: "Kavya Fit" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Add friend" }).click();
-  await page.getByRole("button", { name: "Star Kavya Fit" }).click();
   await page.goto("/friends");
   await expect(page.getByText("Your friends (1)")).toBeVisible();
 });

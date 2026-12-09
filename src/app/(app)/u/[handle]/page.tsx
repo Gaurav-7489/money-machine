@@ -3,11 +3,11 @@
 import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AtSign, Check, ChevronLeft, Eye, Minus, ShieldCheck, X, Mail, MapPin, MessageCircle, Star, Tag, Trash2, Undo2, UserCheck, UserPlus, UserX } from "lucide-react";
-import { Photo } from "@/components/photo";
-import { nichePhoto } from "@/lib/photos";
-import { Avatar, VerifiedMark } from "@/components/art";
-import { LevelAvatar } from "@/components/level-badge";
+import { AtSign, Ban, Check, ChevronLeft, Eye, Minus, ShieldCheck, X, Mail, MapPin, MessageCircle, Tag, UserCheck, UserPlus, UserX } from "lucide-react";
+import { VerifiedMark } from "@/components/art";
+import { BadgeAvatar, ProfileHero } from "@/components/level-badge";
+import { AchievementsCard } from "@/components/achievements-card";
+import { tierOf } from "@/lib/levels";
 import { useFeedback } from "@/components/feedback";
 import { PostCard } from "@/components/feed/post-card";
 import { priceText, rangeText } from "@/components/search/match-card";
@@ -25,10 +25,10 @@ import { useThreads } from "@/lib/threads";
 export default function PublicProfile({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = use(params);
   const p = profileByHandle(decodeURIComponent(handle));
-  const { session, following, starredProfiles, hiddenProfiles, toggle } = useStore();
+  const { session, following, blockedProfiles, toggle } = useStore();
   const index = usePostIndex();
   const { startThread } = useThreads();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const router = useRouter();
   const posts = useFeed().filter((x) => x.authorHandle === p?.handle);
 
@@ -48,8 +48,8 @@ export default function PublicProfile({ params }: { params: Promise<{ handle: st
   }
 
   const isFollowing = following.includes(p.handle);
-  const isStarred = starredProfiles.includes(p.handle);
-  const isHidden = hiddenProfiles.includes(p.handle);
+  const isBlocked = blockedProfiles.includes(p.handle);
+  const level = p.sampleLevel ?? 0;
   // Same side (creator↔creator, business↔business) is a peer: no rate card or match score.
   const peer = !!session && session.role === p.kind;
   const shared = peer ? p.niches.filter((n) => (session?.niches ?? []).includes(n)) : [];
@@ -62,24 +62,21 @@ export default function PublicProfile({ params }: { params: Promise<{ handle: st
 
   return (
     <div className="mx-auto max-w-5xl">
-      {/* Cover: the world they work in */}
-      <div className="relative -mx-4 -mt-4 aspect-[16/10] overflow-hidden bg-elevated md:mx-0 md:mt-0 md:aspect-[21/8] md:rounded-[22px]">
-        <Photo photo={nichePhoto(p.category)} sizes="(min-width: 1024px) 1024px, 100vw" priority decorative />
-        <span className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/20" aria-hidden="true" />
+      {/* Top: their badge with the photo in the middle, on their tier's colours */}
+      <ProfileHero level={level} className="-mx-4 -mt-4 px-4 pb-8 pt-[calc(env(safe-area-inset-top)+3.75rem)] md:mx-0 md:mt-0 md:rounded-[22px] md:pt-16">
         <Link href={peer ? "/friends" : "/explore"} className="press glass absolute left-3 top-[calc(env(safe-area-inset-top)+0.75rem)] inline-flex h-9 items-center gap-1 rounded-full pl-2 pr-3.5 text-[13px] font-medium text-ink" aria-label="Back">
           <ChevronLeft className="h-4 w-4" /> {peer ? "Friends" : "Search"}
         </Link>
         <SampleTag className="glass absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] border-transparent text-ink" />
-      </div>
+        <div className="flex flex-col items-center">
+          <BadgeAvatar level={level} name={p.name} tone={p.tone} square={!isCreator} className={level ? "w-60 md:w-72" : ""} />
+          {level > 0 && <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-white/75">{tierOf(level).name} tier · {tierOf(level).motto}</p>}
+        </div>
+      </ProfileHero>
 
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <section className="md:col-span-7" aria-label="About">
-          <div className="-mt-10 flex items-end gap-4 md:-mt-12">
-            <span className="relative z-10 rounded-full bg-canvas p-1.5" style={{ borderRadius: isCreator ? undefined : "30%" }}>
-              <LevelAvatar level={p.sampleLevel ?? 0} name={p.name} tone={p.tone} size="xl" square={!isCreator} />
-            </span>
-          </div>
-          <h1 className="mt-4 flex items-center gap-2 text-xl font-bold tracking-tight">
+          <h1 className="mt-6 flex items-center gap-2 text-xl font-bold tracking-tight">
             {p.name}
             {p.verified && <span className="mt-2 self-start [&_svg]:h-6 [&_svg]:w-6"><VerifiedMark /></span>}
           </h1>
@@ -128,31 +125,30 @@ export default function PublicProfile({ params }: { params: Promise<{ handle: st
             </Button>
             <Button
               size="lg"
-              variant={isStarred ? "signal" : "secondary"}
-              aria-pressed={isStarred}
-              aria-label={isStarred ? `Unstar ${p.name}` : `Star ${p.name}`}
-              className="w-13 px-0!"
-              onClick={() => {
-                toggle("starredProfiles", p.handle);
-                toast(isStarred ? `${p.name} unstarred` : `${p.name} starred ⭐`, isStarred ? "info" : "success");
-              }}
-            >
-              <Star className={`h-4 w-4 ${isStarred ? "fill-current" : ""}`} />
-            </Button>
-            <Button
-              size="lg"
               variant="secondary"
-              aria-label={isHidden ? `Show ${p.name} in search again` : `Remove ${p.name} from search`}
-              title={isHidden ? "Show in search again" : "Remove from search"}
-              className="w-13 px-0!"
-              onClick={() => {
-                toggle("hiddenProfiles", p.handle);
-                toast(isHidden ? `${p.name} is back in your search results` : `${p.name} removed from your search results`, "info");
+              aria-pressed={isBlocked}
+              className={isBlocked ? "" : "text-danger"}
+              onClick={async () => {
+                if (isBlocked) {
+                  toggle("blockedProfiles", p.handle);
+                  toast(`${p.name} is unblocked`, "info");
+                  return;
+                }
+                const ok = await confirm({ title: `Block ${p.name}?`, body: "They won't be able to message you, and their posts and profile won't show in your feed or Search. You can unblock them here any time.", confirmLabel: "Block", danger: true });
+                if (!ok) return;
+                toggle("blockedProfiles", p.handle);
+                toast(`${p.name} is blocked`, "info");
               }}
             >
-              {isHidden ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
+              <Ban className="h-4 w-4" /> {isBlocked ? "Unblock" : "Block"}
             </Button>
           </div>
+          {isBlocked && <p className="mt-4 border-l-2 border-danger py-1 pl-3 text-sm text-muted">You blocked {p.name}. Their posts are hidden and they can&apos;t message you.</p>}
+          {!p.system && (
+            <div className="mt-8">
+              <AchievementsCard counts={p.sampleMedals ?? { daily: [0, 0, 0], monthly: [0, 0, 0] }} empty={`${p.name} hasn't finished in a daily or monthly top 3 yet.`} />
+            </div>
+          )}
         </section>
 
         {peer ? (

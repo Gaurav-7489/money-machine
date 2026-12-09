@@ -30,6 +30,8 @@ export const MAX_LEVEL = LEVEL_AMOUNTS.length;
 
 export const tierOf = (level: number) => TIERS.find((t) => level >= t.from && level <= t.to) ?? TIERS[0]!;
 export const levelArt = (level: number) => `/badges/level-${Math.min(Math.max(level, 1), MAX_LEVEL)}.webp`;
+/** The badge art cut out on a transparent background. */
+export const frameArt = (level: number) => `/badges/frame-${Math.min(Math.max(level, 1), MAX_LEVEL)}.webp`;
 
 /** The level reached with this lifetime total (0 = no badge yet). */
 export function levelFor(total: number): number {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TRACKING_START, achievementLines, finishedPeriods, periodAt, periodFromKey, previousPeriod, salesGrowth, scoreFor } from "./leaderboard";
+import { TRACKING_START, medalCounts, finishedPeriods, periodAt, periodFromKey, previousPeriod, salesGrowth, scoreFor } from "./leaderboard";
 import type { FinancialRecord } from "./types";
 
 const rec = (kind: FinancialRecord["kind"], amount: number, createdAt: string): FinancialRecord => ({ id: createdAt + amount, kind, title: "x", amount, category: "other", date: createdAt.slice(0, 10), source: "self_reported", createdAt });
@@ -53,14 +53,12 @@ describe("scores", () => {
   });
 });
 
-it("groups achievements for the profile", () => {
-  const lines = achievementLines([
+it("counts medals for the profile", () => {
+  const counts = medalCounts([
     { rank: 1, period: "monthly" },
     { rank: 1, period: "monthly" },
     { rank: 2, period: "daily" },
+    { rank: 4, period: "daily" },
   ]);
-  expect(lines).toEqual([
-    { rank: 1, period: "monthly", count: 2 },
-    { rank: 2, period: "daily", count: 1 },
-  ]);
+  expect(counts).toEqual({ daily: [0, 1, 0], monthly: [2, 0, 0] });
 });

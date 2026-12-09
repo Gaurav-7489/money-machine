@@ -24,7 +24,7 @@ function ExploreInner() {
   const params = useSearchParams();
   const router = useRouter();
   const { toast } = useFeedback();
-  const { session, hiddenProfiles, setMany } = useStore();
+  const { session, hiddenProfiles, blockedProfiles, setMany } = useStore();
   const { bulkDaysLeft } = useThreads();
   const posts = usePostIndex();
   const role = session?.role ?? "creator";
@@ -67,7 +67,7 @@ function ExploreInner() {
     };
   }, [open]);
 
-  const pool = useMemo(() => SEARCHABLE_PROFILES.filter((p) => !hiddenProfiles.includes(p.handle)), [hiddenProfiles]);
+  const pool = useMemo(() => SEARCHABLE_PROFILES.filter((p) => !hiddenProfiles.includes(p.handle) && !blockedProfiles.includes(p.handle)), [hiddenProfiles, blockedProfiles]);
   const scoringFor = (f: MatchFilters, text: string): MatchFilters => (activeFilterCount({ ...f, q: "" }) > 0 ? { ...f, q: text } : { ...fromProfile, q: text });
   const live = scoringFor(applied, q);
   const scored = useMemo(() => findMatches(pool, live, 0, posts), [pool, JSON.stringify(live), posts]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Send, SendHorizontal, Smile, SmilePlus, Sticker, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Avatar, MediaArt, TONES, VerifiedMark, type MediaKind } from "@/components/art";
-import { LevelAvatar, LevelHeader, useLevelOf } from "@/components/level-badge";
+import { LevelHeader, useLevelOf } from "@/components/level-badge";
 import { useFeedback } from "@/components/feedback";
 import { SampleTag, Sheet } from "@/components/ui";
 import { formatCompact, timeAgo, uid } from "@/lib/format";
@@ -93,12 +93,11 @@ function Stat({ onClick, pressed, label, count, icon, activeCls = "", title }: {
 
 /** Small embedded card for a quoted post. */
 export function QuotedPost({ post }: { post: FeedPost | undefined }) {
-  const levelOf = useLevelOf();
   if (!post) return <p className="mt-2 rounded-xl border border-line px-3 py-2 text-sm text-muted">This post isn&apos;t available.</p>;
   return (
     <Link href={`/home#${post.id}`} className="mt-2 block rounded-2xl border border-line bg-canvas p-3 transition-colors hover:border-brand-300">
       <p className="flex items-center gap-1.5 text-[13px]">
-        <LevelAvatar level={levelOf(post.authorHandle)} name={post.authorName} tone={post.authorTone} size="xs" square={post.authorKind === "business"} />
+        <Avatar name={post.authorName} tone={post.authorTone} size="xs" square={post.authorKind === "business"} />
         <span className="font-semibold">{post.authorName}</span>
         <span className="text-muted">@{post.authorHandle}</span>
       </p>
@@ -222,7 +221,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
           level={authorLevel}
           avatar={
             <Link href={authorHref} aria-label={`View ${post.authorName}'s profile`} className="relative z-[2]">
-              <LevelAvatar level={authorLevel} name={post.authorName} tone={post.authorTone} size={authorLevel >= 26 ? "md" : "sm"} square={post.authorKind === "business"} photoId={post.mine ? session?.avatarId : undefined} />
+              <Avatar name={post.authorName} tone={post.authorTone} size="sm" square={post.authorKind === "business"} photoId={post.mine ? session?.avatarId : undefined} />
             </Link>
           }
         >
@@ -237,7 +236,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
                 {post.authorKind === "business" && " · Business"}
               </p>
             </div>
-            {post.sample && authorLevel < 26 && <SampleTag />}
+            {post.sample && <SampleTag className={authorLevel >= 26 ? "!bg-white/10 !ring-amber-200/50" : ""} />}
             {post.mine && (
               <button onClick={removePost} className="press -mr-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-rose-600" aria-label="Delete post" title="Delete post">
                 <Trash2 className="h-4 w-4" />
@@ -245,7 +244,6 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
             )}
           </div>
         </LevelHeader>
-        {post.sample && authorLevel >= 26 && <SampleTag className="mt-1.5" />}
       </header>
 
       {photos.length > 0 ? (
@@ -322,12 +320,11 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
               {visibleComments.map((c) => {
                 const prof = profileByHandle(c.authorHandle);
                 const isMe = c.authorHandle === session?.handle;
-                const lv = levelOf(c.authorHandle);
                 const cLiked = likedComments.includes(c.id);
                 const n = commentLikes(c);
                 return (
                   <li key={c.id} className="flex items-start gap-3">
-                    <LevelAvatar level={lv} name={c.authorName} tone={prof?.tone ?? (session?.role === "business" ? "violet" : "rose")} size="sm" square={prof?.kind === "business"} photoId={isMe ? session?.avatarId : undefined} />
+                    <Avatar name={c.authorName} tone={prof?.tone ?? (session?.role === "business" ? "violet" : "rose")} size="sm" square={prof?.kind === "business"} photoId={isMe ? session?.avatarId : undefined} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px]">
                         <Link href={isMe ? "/profile" : `/u/${c.authorHandle}`} className="font-semibold hover:underline">{c.authorName}</Link>{" "}
