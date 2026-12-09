@@ -18,6 +18,7 @@ import { useStore } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { folderHref, movableFolder, useThreads, type ViewMessage } from "@/lib/threads";
 import type { DealOffer } from "@/lib/types";
+import { ABUSE_MESSAGE, findAbuse } from "@/lib/moderation";
 
 const MAX = 2000;
 
@@ -238,6 +239,7 @@ export default function Thread({ params }: { params: Promise<{ id: string }> }) 
       return;
     }
     if (text.length > MAX) return setError(`Messages can be up to ${MAX} characters. Yours has ${text.length}.`);
+    if (findAbuse(text)) return setError(ABUSE_MESSAGE);
     send(id, { body: text, gif, imageId: photo });
     setBody("");
     setGif(undefined);

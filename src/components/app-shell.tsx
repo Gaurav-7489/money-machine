@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 import { useThreads } from "@/lib/threads";
 import { InstallBanner } from "./install-prompt";
 import { ThemeToggle } from "./theme";
+import { LevelUpWatcher } from "./level-up";
 import { Celebration, LeaderboardPanel, LeaderboardTab, previewAchievement, useLeaderboardSync } from "./leaderboard";
 import type { Achievement } from "@/lib/types";
 
@@ -120,10 +121,21 @@ function ProfileDot() {
 }
 
 /** Phone banner, shown on the Feed only: logo, the Top 10 pull-tab and notifications. */
+/** Back to the top of the feed and refresh it (top bar tap, or Home tapped while on Home). */
+export function refreshFeed() {
+  window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  window.dispatchEvent(new Event("mm:refresh-feed"));
+}
+
 function TopBar({ onLeaderboard }: { onLeaderboard: () => void }) {
   return (
-    <header className="sticky top-0 z-30 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-1 border-b border-line/70 bg-surface/85 px-4 py-2.5 pt-safe backdrop-blur md:hidden">
-      <Link href="/home" aria-label="Money Machine home">
+    <header
+      onClick={(e) => {
+        // Taps on the bar itself (not its buttons) go back to the top and refresh.
+        if (!(e.target as HTMLElement).closest("a,button")) refreshFeed();
+      }}
+      className="sticky top-0 z-30 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-1 border-b border-line/70 bg-surface/85 px-4 py-2.5 pt-safe backdrop-blur md:hidden">
+      <Link href="/home" aria-label="Money Machine home, back to top" onClick={(e) => { e.preventDefault(); refreshFeed(); }}>
         <LogoMark className="h-8 w-8" />
       </Link>
       <LeaderboardTab onOpen={onLeaderboard} />
@@ -144,7 +156,7 @@ function BottomNav() {
         {primaryNav(session?.role).map(({ href, label, icon: Icon }) => {
           const active =
             isActive(pathname, href) ||
-            (href === "/profile" && ["/money", "/badges", "/affiliates", "/friends", "/saved", "/contracts", "/subscription"].some((p) => isActive(pathname, p))) ||
+            (href === "/profile" && ["/money", "/badges", "/affiliates", "/friends", "/saved", "/contracts", "/subscription", "/assistant", "/guidelines"].some((p) => isActive(pathname, p))) ||
             (href === "/explore" && pathname.startsWith("/u/"));
           return (
             <li key={href}>
@@ -152,6 +164,12 @@ function BottomNav() {
                 href={href}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
+                onClick={(e) => {
+                  if (href === "/home" && pathname === "/home") {
+                    e.preventDefault();
+                    refreshFeed();
+                  }
+                }}
                 className={`press relative grid h-14 w-14 place-items-center transition-colors ${active ? "text-brand-700" : "text-ink"}`}
               >
                 <Icon className="h-[25px] w-[25px]" strokeWidth={active ? 2.5 : 1.8} />
@@ -179,8 +197,8 @@ function DesktopHeader({ onLeaderboard }: { onLeaderboard?: () => void }) {
         />
       </form>
       {onLeaderboard && (
-        <button onClick={onLeaderboard} className="press inline-flex h-10 items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-50 px-4 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-200">
-          <Trophy className="h-4 w-4" /> Top 10
+        <button onClick={onLeaderboard} className="top10-btn press inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold tracking-wide">
+          <Trophy className="h-4 w-4 text-[#f3d27a]" /> <span className="top10-text">Top 10</span>
         </button>
       )}
       <ThemeToggle className="lg:hidden" />
@@ -243,6 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {!inChat && <BottomNav />}
       <LeaderboardPanel open={board} onClose={() => setBoard(false)} onPreview={() => { setBoard(false); setPreview(previewAchievement(session.role)); }} />
+      <LevelUpWatcher />
       <Celebration achievement={preview ?? next} preview={!!preview} onClose={() => (preview ? setPreview(null) : next && dismiss(next.id))} />
     </div>
   );

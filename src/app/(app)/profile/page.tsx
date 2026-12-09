@@ -7,7 +7,7 @@ import { TabIndicator } from "@/components/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AtSign, CalendarClock, FileSignature, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
+import { AtSign, Bot, ShieldAlert, CalendarClock, FileSignature, ChevronRight, CreditCard, Eye, ShieldCheck, Grid3x3, Link2, LogOut, Mail, MapPin, Pencil, Repeat2, Rocket, Star, Users, Wallet } from "lucide-react";
 import { Avatar, TONES } from "@/components/art";
 import { useFeedback } from "@/components/feedback";
 import { PostCard } from "@/components/feed/post-card";
@@ -456,6 +456,21 @@ export default function Profile() {
                   <Users className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />
                   <span className="flex-1 text-[14px] text-muted">Friends</span>
                   <span className="text-[14px] font-medium tabular-nums">{following.length} {following.length === 1 ? "friend" : "friends"}</span>
+                  <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+              <li>
+                <Link href="/assistant" className="group flex items-center gap-3 py-3.5">
+                  <Bot className="h-[18px] w-[18px] shrink-0 text-brand-700" strokeWidth={1.7} />
+                  <span className="flex-1 text-[14px] text-muted">Help assistant</span>
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-semibold text-brand-700 dark:bg-brand-500/15">Ask AI</span>
+                  <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+              <li>
+                <Link href="/guidelines" className="group flex items-center gap-3 py-3.5">
+                  <ShieldAlert className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.7} />
+                  <span className="flex-1 text-[14px] text-muted">Community rules & safety</span>
                   <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </li>

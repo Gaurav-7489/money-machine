@@ -5,6 +5,8 @@ import { uid } from "./format";
 import { useStore } from "./store";
 import type { Post } from "./types";
 import { postInput, fieldErrors, type FieldErrors } from "./validation";
+import { ABUSE_MESSAGE, CATEGORY_LABEL, findAbuse } from "./moderation";
+import { reviewPost } from "./review";
 
 export const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
 
@@ -54,6 +56,7 @@ export function usePublishPost() {
       const hasMedia = !!(input.image || input.images?.length || input.videoId || input.gif || input.quoteOf);
       const parsed = postInput.safeParse({ caption: input.caption.trim() || (hasMedia ? " " : ""), tags: input.tags ?? "" });
       if (!parsed.success) return fieldErrors(parsed.error);
+      if (findAbuse(`${input.caption} ${input.tags ?? ""}`)) return { caption: ABUSE_MESSAGE };
       const post: Post = {
         id: uid("post"),
         authorHandle: session!.handle,
@@ -68,6 +71,16 @@ export function usePublishPost() {
         createdAt: new Date().toISOString(),
       };
       update((s) => ({ ...s, posts: [post, ...s.posts] }));
+      // The automatic check: photos, video frames and text. A post that breaks the rules comes down, with a notice.
+      if (post.caption || post.image || post.videoId)
+        void reviewPost(post, "post").then((r) => {
+          if (r.status !== "removed") return;
+          update((s) => ({
+            ...s,
+            removedPosts: [...s.removedPosts, post.id],
+            notices: [{ id: uid("ntc"), text: `Your post was removed: ${CATEGORY_LABEL[r.category]}. ${r.reason}`, at: new Date().toISOString(), href: "/guidelines" }, ...s.notices],
+          }));
+        });
       return null;
     },
     [session, update],

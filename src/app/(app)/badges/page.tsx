@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Lock, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { BadgeAvatar, ProfileHero, useMyLevel } from "@/components/level-badge";
+import { previewLevelUp } from "@/components/level-up";
 import { LEVEL_AMOUNTS, TIERS, frameArt, tierOf } from "@/lib/levels";
 import { formatMoney } from "@/lib/format";
 import { useStore } from "@/lib/store";
@@ -36,6 +37,10 @@ export default function Badges() {
           )}
         </div>
       </ProfileHero>
+
+      <button type="button" onClick={() => previewLevelUp(Math.max(level, 1))} className="press mt-4 w-full rounded-2xl border border-line p-3 text-[14px] font-semibold hover:border-brand-300">
+        ✨ Preview the level-up celebration
+      </button>
 
       <button
         type="button"

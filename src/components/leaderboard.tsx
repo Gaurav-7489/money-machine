@@ -210,12 +210,12 @@ export function LeaderboardTab({ onOpen }: { onOpen: () => void }) {
     <motion.button
       onClick={onOpen}
       onPan={(_, info) => { if (info.offset.y > 18) onOpen(); }}
-      className="press mx-auto flex h-9 touch-none items-center gap-1.5 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 px-3.5 text-[13px] font-bold text-amber-900 shadow-sm dark:border-amber-400/40 dark:from-amber-500/20 dark:via-amber-400/10 dark:to-amber-500/20 dark:text-amber-200"
+      className="top10-btn press mx-auto flex h-9 touch-none items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[13px] font-semibold tracking-wide"
       aria-label="Open the Top 10 leaderboard"
     >
-      <Trophy className="h-4 w-4" />
-      {trackingStarted(now) ? "Top 10" : "Top 10 · Feb 1"}
-      <ChevronDown className="h-4 w-4" />
+      <Trophy className="h-[15px] w-[15px] text-[#f3d27a]" strokeWidth={2} />
+      <span className="top10-text">{trackingStarted(now) ? "Top 10" : "Top 10 · Feb 1"}</span>
+      <ChevronDown className="h-3.5 w-3.5 text-[#f3d27a]/80" />
     </motion.button>
   );
 }

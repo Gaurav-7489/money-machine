@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Send, SendHorizontal, Smile, SmilePlus, Sticker, Trash2, X } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, MoreHorizontal, Quote, Repeat2, Send, SendHorizontal, Smile, SmilePlus, Sticker, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Avatar, MediaArt, TONES, VerifiedMark, type MediaKind } from "@/components/art";
 import { LevelHeader, useLevelOf } from "@/components/level-badge";
@@ -9,6 +9,8 @@ import { useFeedback } from "@/components/feedback";
 import { SampleTag, Sheet } from "@/components/ui";
 import { formatCompact, timeAgo, uid } from "@/lib/format";
 import { usePublishPost } from "@/lib/posts";
+import { ABUSE_MESSAGE, findAbuse } from "@/lib/moderation";
+import { ReportSheet } from "./report-sheet";
 import { SAMPLE_COMMENTS, profileByHandle, type Tone } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
 import { GifPicker, GifView } from "./gifs";
@@ -121,6 +123,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
   const [repostMenu, setRepostMenu] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [quoteText, setQuoteText] = useState("");
+  const [reporting, setReporting] = useState(false);
   const isLiked = liked.includes(post.id);
   const isSaved = saved.includes(post.id);
   const isReposted = reposts.includes(post.id);
@@ -177,6 +180,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
     const body = draft.trim();
     if ((!body && !draftGif) || !session) return;
     if (body.length > 500) return toast("Comments can be up to 500 characters.", "error");
+    if (findAbuse(body)) return toast(ABUSE_MESSAGE, "error");
     update((s) => ({
       ...s,
       comments: [...s.comments, { id: uid("cmt"), postId: post.id, authorHandle: session.handle, authorName: session.displayName, body, gif: draftGif, createdAt: new Date().toISOString() }],
@@ -211,6 +215,7 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
 
   return (
     <article id={post.id} aria-label={`Post by ${post.authorName}`} className="card scroll-mt-28 overflow-hidden">
+      <ReportSheet post={post} open={reporting} onClose={() => setReporting(false)} />
       {isReposted && (
         <p className="flex items-center gap-1.5 px-4 pt-3 text-xs font-semibold text-muted">
           <Repeat2 className="h-3.5 w-3.5" /> You reposted
@@ -237,6 +242,11 @@ export function PostCard({ post, quoted }: { post: FeedPost; quoted?: FeedPost }
               </p>
             </div>
             {post.sample && <SampleTag className={authorLevel >= 26 ? "!bg-white/10 !ring-amber-200/50" : ""} />}
+            {!post.mine && (
+              <button onClick={() => setReporting(true)} className="press relative z-[2] -mr-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink" aria-label="Post options: report" title="Report post">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            )}
             {post.mine && (
               <button onClick={removePost} className="press -mr-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-rose-600" aria-label="Delete post" title="Delete post">
                 <Trash2 className="h-4 w-4" />

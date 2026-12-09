@@ -73,6 +73,14 @@ Typing `JANNATFREE` in the code box at checkout gives full access with nothing t
 - Profiles show Achievements: medals for daily and monthly top-3 finishes in the Top 10.
 - Affiliate payments (Affiliates → Payments) show the commission owed per creator (business side) and per brand folder (creator side). Sales are recorded by the business for now. Syncing them automatically from each business's payment gateway, and showing the same ledger on both people's devices, needs a server database and the gateway's API. That is the next backend step.
 
+## Safety and the help assistant (Claude)
+
+- Abusive words are stopped on the device before a post, comment or DM is sent (`src/lib/moderation.ts`).
+- New posts (text, photos and frames from videos) are checked by Claude, and reported posts are reviewed as soon as they're reported (`/api/moderate`). Posts that break the rules come down, and the person gets a notification. Rules: `/guidelines`.
+- Profile → Help assistant (`/assistant`) answers questions about the app (`/api/assistant`, streamed).
+- To switch these on, add `ANTHROPIC_API_KEY` (from the Claude Console) in your hosting environment. Without it the word check still works, reported posts are hidden for the person who reported them, and the assistant says it isn't switched on yet.
+- In this preview, removals are stored on the device of the person who reported the post. Removing a post for everyone needs the server database.
+
 ## Connect Instagram and YouTube (creators)
 
 Creators tap **Connect** and log in on Instagram or Google themselves; nobody pastes API links. To switch it on, add these in your hosting environment:

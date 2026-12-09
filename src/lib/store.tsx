@@ -62,6 +62,14 @@ interface StoreState {
   hideOfferWorth: boolean;
   /** hide your own badge level everywhere (profile, banner, light run-through) */
   hideBadge: boolean;
+  /** highest badge level already celebrated with the level-up pop-up (null: not set yet) */
+  seenLevel: number | null;
+  /** posts taken down after a report or the automatic check; hidden everywhere */
+  removedPosts: string[];
+  /** posts this person reported (one report per post) */
+  reportedPosts: string[];
+  /** safety notices: reports reviewed, your posts removed */
+  notices: { id: string; text: string; at: string; href?: string }[];
   /** messages and screenshots saved from DMs */
   contracts: Contract[];
   /** top-3 leaderboard finishes (daily and monthly) */
@@ -70,7 +78,7 @@ interface StoreState {
   affiliateSales: AffiliateSale[];
 }
 
-export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "likedComments" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications";
+export type ListKey = "liked" | "saved" | "following" | "readThreads" | "savedProfiles" | "reposts" | "likedComments" | "starredThreads" | "trashedThreads" | "deletedThreads" | "dismissedTips" | "starredProfiles" | "hiddenProfiles" | "blockedProfiles" | "oppApplied" | "clearedNotifications" | "removedPosts" | "reportedPosts";
 
 const EMPTY: StoreState = {
   session: null,
@@ -104,6 +112,10 @@ const EMPTY: StoreState = {
   threadFolders: {},
   hideOfferWorth: false,
   hideBadge: false,
+  seenLevel: null,
+  removedPosts: [],
+  reportedPosts: [],
+  notices: [],
   contracts: [],
   achievements: [],
   affiliateSales: [],

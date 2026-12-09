@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, CheckCheck, CheckCircle2, Gift, Sparkles, Star, X } from "lucide-react";
+import { Bell, CheckCheck, CheckCircle2, Gift, ShieldCheck, Sparkles, Star, X } from "lucide-react";
 import { useFeedback } from "@/components/feedback";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { usePrograms } from "@/lib/hooks";
@@ -12,13 +12,14 @@ import { timeAgo } from "@/lib/format";
 
 export default function Notifications() {
   const { level } = useMyLevel();
-  const { applications, session, programs: owned, clearedNotifications, setMany } = useStore();
+  const { applications, session, programs: owned, clearedNotifications, notices, setMany } = useStore();
   const { toast } = useFeedback();
   const programs = usePrograms();
   const name = (id: string) => programs.find((p) => p.id === id)?.name ?? "a program";
   // Messages are not repeated here: they already show in DMs. Notifications are for
   // reactions to your posts, new followers and news from Money Machine itself.
   const all = [
+    ...notices.map((n) => ({ key: `ntc:${n.id}`, icon: <ShieldCheck className="h-4 w-4" />, text: n.text, when: timeAgo(n.at), href: n.href ?? "/guidelines" })),
     ...(session ? [{ key: "mm:referral", icon: <Gift className="h-4 w-4" />, text: "🎁 Get next month for free! Invite 2 friends with your code. When they join, your next month costs $0.", when: timeAgo(session.createdAt), href: "/subscription#refer" }] : []),
     ...(session ? [{ key: "mm:welcome", icon: <Sparkles className="h-4 w-4" />, text: "Welcome to Money Machine! Finish your profile so the right people find you.", when: timeAgo(session.createdAt), href: "/profile" }] : []),
     ...(level ? [{ key: `level:${level}`, icon: <Star className="h-4 w-4" />, text: `You reached Level ${level} · ${tierOf(level).name}`, when: "", href: "/badges" }] : []),

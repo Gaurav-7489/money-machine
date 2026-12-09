@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { UsersRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, UsersRound } from "lucide-react";
 import { Composer } from "@/components/feed/composer";
 import { PostCard, type FeedPost } from "@/components/feed/post-card";
 import { OpportunityList } from "@/components/opportunities";
@@ -31,15 +31,41 @@ function rank(feed: FeedPost[]): FeedPost[] {
 
 export default function Home() {
   const [tab, setTab] = useState<TabId>("foryou");
+  // Tapping the top bar refreshes: a short spinner, then the feed is ranked again.
+  const [round, setRound] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const onRefresh = () => {
+      setRefreshing(true);
+      clearTimeout(t);
+      t = setTimeout(() => {
+        setRound((r) => r + 1);
+        setRefreshing(false);
+      }, 650);
+    };
+    window.addEventListener("mm:refresh-feed", onRefresh);
+    return () => {
+      window.removeEventListener("mm:refresh-feed", onRefresh);
+      clearTimeout(t);
+    };
+  }, []);
   const feed = useFeed();
   const { following, session } = useStore();
   const byId = useMemo(() => new Map(feed.map((p) => [p.id, p])), [feed]);
-  const list = tab === "foryou" ? rank(feed) : feed.filter((p) => following.includes(p.authorHandle) || p.authorHandle === session?.handle);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ranked = useMemo(() => rank(feed), [feed, round]);
+  const list = tab === "foryou" ? ranked : feed.filter((p) => following.includes(p.authorHandle) || p.authorHandle === session?.handle);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_240px] lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="mx-auto w-full max-w-xl">
         <h1 className="sr-only">Feed</h1>
+        {refreshing && (
+          <p className="mb-3 flex items-center justify-center gap-2 text-[13px] font-medium text-muted" role="status">
+            <Loader2 className="h-4 w-4 animate-spin" /> Refreshing
+          </p>
+        )}
         <div role="tablist" aria-label="Feed" className="mb-4 flex border-b border-line">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`relative flex-1 pb-3 text-sm transition md:flex-none md:px-5 ${tab === t.id ? "font-semibold text-ink" : "text-muted hover:text-ink"}`}>
@@ -55,7 +81,7 @@ export default function Home() {
           <>
             <Composer />
             {list.length ? (
-              <div key={tab} className="stagger space-y-5">
+              <div key={`${tab}:${round}`} className="stagger space-y-5">
                 {list.map((p, i) => (
                   <div key={p.id} style={{ ["--i" as string]: Math.min(i, 6) }}>
                     <PostCard post={p} quoted={p.quoteOf ? byId.get(p.quoteOf) : undefined} />

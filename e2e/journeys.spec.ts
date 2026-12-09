@@ -429,3 +429,23 @@ test("subscription page shows months, next payment, cancel and upgrade", async (
   await page.getByRole("dialog").getByRole("button", { name: "Pay $199" }).click();
   await expect(page.getByText("$199 / year")).toBeVisible();
 });
+
+test("report a post: it leaves the feed and a notification explains", async ({ page }) => {
+  await onboard(page);
+  const first = page.locator("article").first();
+  const label = await first.getAttribute("aria-label");
+  await first.getByRole("button", { name: "Post options: report" }).click();
+  await page.getByRole("radio", { name: "Harassment or bullying" }).click();
+  await page.getByRole("button", { name: /^Report$/ }).click();
+  await expect(page.locator(`article[aria-label="${label}"]`)).toHaveCount(0);
+  await page.goto("/notifications");
+  await expect(page.getByText(/reporting the post|you reported/).first()).toBeVisible();
+});
+
+test("abusive words are stopped before a post is published", async ({ page }) => {
+  await onboard(page);
+  await page.getByPlaceholder(/What's new/).click();
+  await page.keyboard.type("you are a b1tch");
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByText(/breaks our rules on abuse/).first()).toBeVisible();
+});
